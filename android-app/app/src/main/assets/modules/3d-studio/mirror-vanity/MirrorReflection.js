@@ -5,6 +5,8 @@
  * from the user camera's angle of incidence.
  */
 
+import { VanityMaterials } from './VanityMaterials.js';
+
 export class MirrorReflection {
   constructor(options = {}) {
     this.resolution = options.resolution || 1024;
@@ -139,8 +141,15 @@ export class MirrorReflection {
         (typeof window !== 'undefined' && window.innerWidth <= 768)
       );
 
-      // On mobile devices, use ultra-reliable MeshBasicMaterial with planar UVs
-      // to eliminate GLSL precision bugs, oblique clipping inversions and black screens.
+      if (isMobile) {
+        // On mobile devices, avoid empty unrendered black WebGLRenderTarget.
+        // Use the luminous Parisian boutique mirror material so it is never black!
+        const boutiqueMat = VanityMaterials.createMirrorMaterial(THREE, null);
+        mesh.material = boutiqueMat;
+        this.mirrorMaterial = boutiqueMat;
+        return;
+      }
+
       if (!isMobile && THREE && typeof THREE.ShaderMaterial !== 'undefined') {
         try {
           const reflectorShader = {

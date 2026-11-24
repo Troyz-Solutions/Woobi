@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
             }
 
             addJavascriptInterface(AndroidThemeBridge(this@MainActivity), "AndroidBridge")
+            addJavascriptInterface(AndroidThemeBridge(this@MainActivity), "AndroidThemeBridge")
 
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
@@ -175,8 +176,45 @@ class MainActivity : ComponentActivity() {
                     request: WebResourceRequest?
                 ): WebResourceResponse? {
                     if (request != null) {
-                        val response = assetLoader.shouldInterceptRequest(request.url)
+                        val uri = request.url
+                        // 1. Direct match with WebViewAssetLoader
+                        var response = assetLoader.shouldInterceptRequest(uri)
                         if (response != null) return response
+
+                        // 2. Handle double "/assets/assets/" relative resolution
+                        val rawPath = uri.path ?: ""
+                        if (rawPath.startsWith("/assets/assets/")) {
+                            val collapsedPath = rawPath.replaceFirst("/assets/assets/", "/assets/")
+                            val collapsedUri = uri.buildUpon().path(collapsedPath).build()
+                            response = assetLoader.shouldInterceptRequest(collapsedUri)
+                            if (response != null) return response
+                        }
+
+                        // 3. Fallback: Check if the last path segment exists directly in Android assets
+                        val fileName = uri.lastPathSegment
+                        if (!fileName.isNullOrEmpty()) {
+                            val mimeType = when {
+                                fileName.endsWith(".glb", true) -> "model/gltf-binary"
+                                fileName.endsWith(".gltf", true) -> "model/gltf+json"
+                                fileName.endsWith(".bin", true) -> "application/octet-stream"
+                                fileName.endsWith(".jpg", true) || fileName.endsWith(".jpeg", true) -> "image/jpeg"
+                                fileName.endsWith(".png", true) -> "image/png"
+                                fileName.endsWith(".webp", true) -> "image/webp"
+                                fileName.endsWith(".js", true) -> "text/javascript"
+                                fileName.endsWith(".css", true) -> "text/css"
+                                fileName.endsWith(".html", true) -> "text/html"
+                                else -> "application/octet-stream"
+                            }
+                            try {
+                                val inputStream = assets.open(fileName)
+                                return WebResourceResponse(mimeType, "UTF-8", inputStream)
+                            } catch (_: Exception) {
+                                try {
+                                    val subInputStream = assets.open("assets/$fileName")
+                                    return WebResourceResponse(mimeType, "UTF-8", subInputStream)
+                                } catch (_: Exception) {}
+                            }
+                        }
                     }
                     return super.shouldInterceptRequest(view, request)
                 }
@@ -269,6 +307,33 @@ class MainActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         ViewCompat.requestApplyInsets(view)
+
+        // Modern Android 13/14/15 OnBackPressedDispatcher callback for gesture & hardware back buttons
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val wv = webView ?: return
+                val backJs = """
+                    (function(){
+                      if (window.app && typeof window.app.handleHardwareBack === 'function') {
+                        return window.app.handleHardwareBack();
+                      }
+                      return 'unhandled';
+                    })();
+                """.trimIndent()
+                wv.evaluateJavascript(backJs) { result ->
+                    if (result != null && result.contains("handled")) {
+                        return@evaluateJavascript
+                    }
+                    if (wv.canGoBack()) {
+                        wv.goBack()
+                    } else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        })
     }
 
     override fun onBackPressed() {

@@ -6089,10 +6089,16 @@
         routeTargetScreen();
 
         var curtainsOpened = false;
+        var autoOpenTimer = null;
         function openCurtains() {
           if (curtainsOpened) return;
           curtainsOpened = true;
+          if (autoOpenTimer) {
+            clearTimeout(autoOpenTimer);
+            autoOpenTimer = null;
+          }
           curtainOverlay.classList.add('is-opening');
+          curtainOverlay.style.pointerEvents = 'none';
 
           // If returning user directly entering Today, unpause 3D studio with slight easing delay
           // so the hardware compositor runs the curtain-opening keyframes at full 60fps without GPU contention
@@ -6101,20 +6107,21 @@
               if (window.Studio3D && typeof window.Studio3D.setRenderingPaused === 'function') {
                 window.Studio3D.setRenderingPaused(false);
               }
-            }, 400);
+            }, 300);
           }
 
           setTimeout(function() {
             curtainOverlay.classList.add('curtain-dismissed');
             setTimeout(function() {
               curtainOverlay.style.display = 'none';
-            }, 300);
-          }, 1400);
+            }, 250);
+          }, 1100);
         }
 
-        // Curtains wait for user tap/click to enter (no premature auto-open)
+        // Curtains wait for user tap/click to enter, or gracefully auto-open after 4.5s
         curtainOverlay.addEventListener('click', openCurtains);
         curtainOverlay.addEventListener('touchstart', openCurtains, { passive: true });
+        autoOpenTimer = setTimeout(openCurtains, 4500);
       }
 
       function routeTargetScreen() {

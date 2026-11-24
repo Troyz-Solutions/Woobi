@@ -1412,6 +1412,75 @@
      * glass perfume bottles, makeup brushes, skincare containers,
      * baby's breath floral arrangement, and round cream bouclé stool with brass rim
      */
+    getBoutiqueMirrorMaterial(THREE) {
+      if (!this._cachedBoutiqueMirrorMaterial) {
+        let mirrorTex = null;
+        try {
+          if (typeof document !== 'undefined') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              // 1. Parisian Champagne Silvered Studio Gradient
+              const grad = ctx.createLinearGradient(0, 0, 512, 1024);
+              grad.addColorStop(0.0, '#FFFFFF');
+              grad.addColorStop(0.12, '#FBF7F0');
+              grad.addColorStop(0.35, '#EFE6D9');
+              grad.addColorStop(0.65, '#E5D8C6');
+              grad.addColorStop(1.0, '#D9C8B2');
+              ctx.fillStyle = grad;
+              ctx.fillRect(0, 0, 512, 1024);
+
+              // 2. Diffused Warm Studio Ambient Glow (Warm 3000K spotlight wash)
+              const spotGrad = ctx.createRadialGradient(256, 360, 15, 256, 360, 240);
+              spotGrad.addColorStop(0.0, 'rgba(255, 252, 242, 0.75)');
+              spotGrad.addColorStop(0.45, 'rgba(250, 240, 222, 0.40)');
+              spotGrad.addColorStop(1.0, 'rgba(240, 230, 210, 0.0)');
+              ctx.fillStyle = spotGrad;
+              ctx.fillRect(0, 0, 512, 1024);
+
+              // 3. Subtle Room Depth / Stage Floor Reflection Vignette
+              const roomGrad = ctx.createLinearGradient(0, 480, 0, 1024);
+              roomGrad.addColorStop(0.0, 'rgba(225, 210, 195, 0.0)');
+              roomGrad.addColorStop(1.0, 'rgba(195, 178, 160, 0.35)');
+              ctx.fillStyle = roomGrad;
+              ctx.fillRect(0, 480, 512, 544);
+
+              // 4. Elegant High-End Beveled Edge Shimmer
+              const edgeGrad = ctx.createLinearGradient(0, 0, 512, 0);
+              edgeGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.55)');
+              edgeGrad.addColorStop(0.06, 'rgba(255, 255, 255, 0.0)');
+              edgeGrad.addColorStop(0.94, 'rgba(255, 255, 255, 0.0)');
+              edgeGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.35)');
+              ctx.fillStyle = edgeGrad;
+              ctx.fillRect(0, 0, 512, 1024);
+
+              mirrorTex = new THREE.CanvasTexture(canvas);
+              mirrorTex.generateMipmaps = true;
+              mirrorTex.minFilter = THREE.LinearMipmapLinearFilter;
+            }
+          }
+        } catch (e) {}
+
+        if (mirrorTex) {
+          this._cachedBoutiqueMirrorMaterial = new THREE.MeshBasicMaterial({
+            map: mirrorTex,
+            toneMapped: false
+          });
+        } else {
+          this._cachedBoutiqueMirrorMaterial = new THREE.MeshStandardMaterial({
+            color: 0xFAF4EB,
+            emissive: 0xEDE2D2,
+            emissiveIntensity: 0.55,
+            roughness: 0.18,
+            metalness: 0.08
+          });
+        }
+      }
+      return this._cachedBoutiqueMirrorMaterial;
+    }
+
     /**
      * DRESSING VANITY & ILLUMINATED GROOMING MIRROR
      * Powered by extracted Mirror & Vanity module: modules/3d-studio/mirror-vanity/VanityModel.js
@@ -1569,11 +1638,7 @@
         mirrorGlassGeo = new THREE.CircleGeometry(archR, 64);
       }
 
-      const mirrorMat = new THREE.MeshStandardMaterial({
-        color: 0xF2ECE4,
-        roughness: 0.08,
-        metalness: 0.88
-      });
+      const mirrorMat = this.getBoutiqueMirrorMaterial(THREE);
       this.mirrorGlassMesh = new THREE.Mesh(mirrorGlassGeo, mirrorMat);
       this.mirrorGlassMesh.position.set(0, 0, 0.002);
       this.mirrorGlassMesh.userData = { forcePlanarUV: true };
@@ -1926,23 +1991,13 @@
                     child.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
                   }
 
-                  if (isMobileDevice) {
-                    child.material = new THREE.MeshStandardMaterial({
-                      color: 0xF2ECE4,
-                      roughness: 0.10,
-                      metalness: 0.85
-                    });
-                  } else if (this.mirrorRenderTarget && this.mirrorRenderTarget.texture) {
+                  if (this.mirrorRenderTarget && this.mirrorRenderTarget.texture && !isMobileDevice) {
                     child.material = new THREE.MeshBasicMaterial({
                       map: this.mirrorRenderTarget.texture,
                       toneMapped: false
                     });
                   } else {
-                    child.material = new THREE.MeshStandardMaterial({
-                      color: 0xF2ECE4,
-                      roughness: 0.10,
-                      metalness: 0.85
-                    });
+                    child.material = this.getBoutiqueMirrorMaterial(THREE);
                   }
                   this.mirrorGlassMesh = child;
                 } else if (name.includes('illuminated_edge') || name.includes('led')) {
@@ -3089,17 +3144,13 @@
         this.scene.add(this.mirrorCamera);
 
         if (this.mirrorGlassMesh) {
-          if (isMobileDevice || !this.mirrorRenderTarget) {
-            this.mirrorGlassMesh.material = new THREE.MeshStandardMaterial({
-              color: 0xF2ECE4,
-              roughness: 0.12,
-              metalness: 0.85
-            });
-          } else {
+          if (this.mirrorRenderTarget && this.mirrorRenderTarget.texture && !isMobileDevice) {
             this.mirrorGlassMesh.material = new THREE.MeshBasicMaterial({
               map: this.mirrorRenderTarget.texture,
               toneMapped: false
             });
+          } else {
+            this.mirrorGlassMesh.material = this.getBoutiqueMirrorMaterial(THREE);
           }
         }
         if (this.lowerMirrorGlassMesh && this.mirrorGlassMesh) {

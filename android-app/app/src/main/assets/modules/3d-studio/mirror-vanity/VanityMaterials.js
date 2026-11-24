@@ -61,10 +61,59 @@ export class VanityMaterials {
         metalness: 0.05
       });
     }
+
+    let fallbackMap = null;
+    try {
+      if (typeof document !== 'undefined') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 1024;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const grad = ctx.createLinearGradient(0, 0, 512, 1024);
+          grad.addColorStop(0.0, '#FFFFFF');
+          grad.addColorStop(0.12, '#FBF7F0');
+          grad.addColorStop(0.35, '#EFE6D9');
+          grad.addColorStop(0.65, '#E5D8C6');
+          grad.addColorStop(1.0, '#D9C8B2');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 1024);
+
+          const spotGrad = ctx.createRadialGradient(256, 360, 15, 256, 360, 240);
+          spotGrad.addColorStop(0.0, 'rgba(255, 252, 242, 0.75)');
+          spotGrad.addColorStop(0.45, 'rgba(250, 240, 222, 0.40)');
+          spotGrad.addColorStop(1.0, 'rgba(240, 230, 210, 0.0)');
+          ctx.fillStyle = spotGrad;
+          ctx.fillRect(0, 0, 512, 1024);
+
+          const edgeGrad = ctx.createLinearGradient(0, 0, 512, 0);
+          edgeGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.55)');
+          edgeGrad.addColorStop(0.06, 'rgba(255, 255, 255, 0.0)');
+          edgeGrad.addColorStop(0.94, 'rgba(255, 255, 255, 0.0)');
+          edgeGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.35)');
+          ctx.fillStyle = edgeGrad;
+          ctx.fillRect(0, 0, 512, 1024);
+
+          fallbackMap = new THREE.CanvasTexture(canvas);
+          fallbackMap.generateMipmaps = true;
+          fallbackMap.minFilter = THREE.LinearMipmapLinearFilter;
+        }
+      }
+    } catch (e) {}
+
+    if (fallbackMap && typeof THREE.MeshBasicMaterial !== 'undefined') {
+      return new THREE.MeshBasicMaterial({
+        map: fallbackMap,
+        toneMapped: false
+      });
+    }
+
     return new THREE.MeshStandardMaterial({
-      color: 0xEAE6DE,
-      roughness: 0.04,
-      metalness: 0.94
+      color: 0xFAF4EB,
+      emissive: 0xEDE2D2,
+      emissiveIntensity: 0.55,
+      roughness: 0.18,
+      metalness: 0.08
     });
   }
 

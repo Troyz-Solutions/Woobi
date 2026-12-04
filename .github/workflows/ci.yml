@@ -38,6 +38,10 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install Dependencies
+        run: |
+          npm install --no-audit --no-fund
+
       - name: Execute Master Test Suite (3D Studio, Features, Settings & Hardened Backend)
         run: |
           node scripts/testing/run-all-tests.js

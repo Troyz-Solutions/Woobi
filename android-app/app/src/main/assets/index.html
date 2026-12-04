@@ -429,7 +429,7 @@
             </div>
 
             <div class="screen-footer-action">
-              <button class="btn-olive-primary" onclick="app.goToScreen('add-wardrobe')">
+              <button class="btn-olive-primary" onclick="app.saveStylePreferencesAndContinue()">
                 Continue <span class="arrow-right">→</span>
               </button>
             </div>
@@ -861,6 +861,13 @@
                 </button>
               </div>
 
+              <!-- FASHN VTON v1.5 AI Photorealistic Try-On Studio Pill -->
+              <div class="user-face-btn-container" id="fashnTryOnBtnContainer">
+                <button type="button" class="select-mannequin-btn ai-tryon-pill" id="fashnTryOnPillBtn" onclick="app.openFashnTryOnModal()" title="Photorealistic AI Try-On (FASHN VTON v1.5)">
+                  <span class="mannequin-btn-text">✨ AI Try-On</span>
+                </button>
+              </div>
+
               <!-- Quick Studio Atmosphere Selector Control -->
               <div class="atmosphere-dropdown-container" id="atmosphereDropdownContainer" style="display: none !important;" hidden>
                 <button type="button" class="select-atmosphere-btn" id="selectAtmosphereBtn" onclick="app.toggleAtmosphereDropdown(event)" aria-haspopup="true" aria-expanded="false" title="Studio Atmosphere">
@@ -1082,7 +1089,7 @@
               </svg>
               <span>Recommend</span>
             </button>
-            <button type="button" class="nav-tab-center-elevated" onclick="app.openCameraModal()" title="Add Clothes / Snap Outfit" aria-label="Add Clothes / Snap Outfit">
+            <button type="button" class="nav-tab-center-elevated" onclick="app.openClothingCaptureMenu()" title="Add Clothes to Wardrobe" aria-label="Add Clothes to Wardrobe">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
                 <line x1="12" y1="5" x2="12" y2="19"/>
                 <line x1="5" y1="12" x2="19" y2="12"/>
@@ -1119,7 +1126,7 @@
                   <h3 class="seren-sheet-title">Your Wardrobe</h3>
                   <span class="wardrobe-items-count" id="studioWardrobeCountLabel">Curated collection</span>
                 </div>
-                <button type="button" class="btn-circle-add" onclick="app.goToScreen('add-wardrobe')" title="Add item" style="background: var(--olive-primary, #4A5B45); width: 34px; height: 34px; border-radius: 50%; color: #fff; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer;">+</button>
+                <button type="button" class="btn-circle-add" onclick="app.openClothingCaptureMenu()" title="Add Clothes to Wardrobe" style="background: var(--olive-primary, #4A5B45); width: 34px; height: 34px; border-radius: 50%; color: #fff; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer;">+</button>
               </div>
 
               <!-- Search Input Box -->
@@ -1708,6 +1715,16 @@
           </div>
 
           <div class="screen-body-padded">
+            <!-- Top Tab Switcher: Outfit Studio vs Sérén Fashion Chat -->
+            <div class="stylist-tab-switcher">
+              <button type="button" class="stylist-tab-btn active" id="tabBtnStylistEngine" onclick="app.switchStylistTab('engine')">
+                🪄 Outfit Studio
+              </button>
+              <button type="button" class="stylist-tab-btn" id="tabBtnStylistChat" onclick="app.switchStylistTab('chat')">
+                💬 Sérén AI Chat
+              </button>
+            </div>
+
             <!-- Questionnaire State -->
             <div id="stylistQuestionnaireView">
               <div class="stylist-intro-badge">
@@ -1902,6 +1919,38 @@
                   Change questions & preferences
                 </button>
               </div>
+            </div>
+
+            <!-- Sérén Fashion Chat Stream -->
+            <div id="stylistChatView" class="hidden">
+              <div class="seren-chat-messages" id="serenChatMessages">
+                <div class="seren-chat-msg bot">
+                  <div class="seren-avatar-mini">✨</div>
+                  <div class="seren-bubble">
+                    <p>Bonjour! I'm <strong>Sérén</strong>, your luxury AI fashion stylist.</p>
+                    <p>I have direct access to your digital wardrobe and analyze color science, fit silhouettes, and style harmony. How can I dress you today?</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Suggestion Action Chips -->
+              <div class="seren-quick-chips-row">
+                <button type="button" class="seren-chip" onclick="app.sendSerenChatMessage('Style my Navy Shirt')">👔 Style my Navy Shirt</button>
+                <button type="button" class="seren-chip" onclick="app.sendSerenChatMessage('Suggest an outfit for a dinner date')">🍷 Date Night Fit</button>
+                <button type="button" class="seren-chip" onclick="app.sendSerenChatMessage('What can I wear for college tomorrow?')">🎓 College Look</button>
+                <button type="button" class="seren-chip" onclick="app.sendSerenChatMessage('What clean clothes do I have?')">🧺 Clean Garments</button>
+              </div>
+
+              <!-- Chat Input Bar -->
+              <form class="seren-chat-input-bar" onsubmit="event.preventDefault(); app.handleSerenChatSubmit();">
+                <input type="text" id="serenChatInput" placeholder="Ask Sérén for outfit styling, advice..." autocomplete="off">
+                <button type="submit" class="seren-chat-send-btn" aria-label="Send message">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </form>
             </div>
           </div>
           <div class="phone-home-indicator"></div>
@@ -2187,7 +2236,7 @@
               </svg>
               <span>Recommend</span>
             </button>
-            <button type="button" class="nav-tab-center-elevated" onclick="app.openCameraModal()" title="Add Clothes / Snap Outfit" aria-label="Add Clothes / Snap Outfit">
+            <button type="button" class="nav-tab-center-elevated" onclick="app.openClothingCaptureMenu()" title="Add Clothes to Wardrobe" aria-label="Add Clothes to Wardrobe">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
                 <line x1="12" y1="5" x2="12" y2="19"/>
                 <line x1="5" y1="12" x2="19" y2="12"/>
@@ -2266,7 +2315,7 @@
                 <h1 class="screen-headline-serif" style="font-size: 1.75rem; margin-bottom: 2px;">Your Wardrobe</h1>
                 <span class="wardrobe-items-count" id="wardrobeCountLabel" style="color: var(--text-muted); font-weight: 500; font-size: 0.85rem;">Curated collection</span>
               </div>
-              <button class="btn-circle-add" onclick="app.goToScreen('add-wardrobe')" title="Add item" style="background: var(--olive-primary); box-shadow: 0 4px 14px var(--olive-soft);">+</button>
+              <button class="btn-circle-add" onclick="app.openClothingCaptureMenu()" title="Add Clothes to Wardrobe" style="background: var(--olive-primary); box-shadow: 0 4px 14px var(--olive-soft);">+</button>
             </div>
 
             <!-- AI Digital Wardrobe Strip -->
@@ -2415,6 +2464,115 @@
               <span>Profile</span>
             </button>
           </nav>
+          <div class="phone-home-indicator"></div>
+        </section>
+
+        <!-- ===================================================================
+             SCREEN: COMMUNITY FIT-CHECK & STYLE SHARING
+             =================================================================== -->
+        <section class="phone-screen" id="screen-community" style="overflow-y: auto;">
+          <div class="screen-sub-header">
+            <button class="nav-back-arrow" onclick="app.goToScreen('today')" aria-label="Back">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <span class="sub-header-title">Community Looks</span>
+            <button type="button" class="btn-post-fit" onclick="app.openShareFitModal()">
+              <span>+</span> Share Fit
+            </button>
+          </div>
+
+          <div class="screen-body-padded">
+            <!-- Community Tabs -->
+            <div class="community-tabs-scroll" id="communityTabs">
+              <button class="cat-pill active" onclick="app.filterCommunityTab('for_you', this)">✨ For You</button>
+              <button class="cat-pill" onclick="app.filterCommunityTab('trending', this)">🔥 Trending</button>
+              <button class="cat-pill" onclick="app.filterCommunityTab('latest', this)">⏱️ Latest</button>
+              <button class="cat-pill" onclick="app.filterCommunityTab('staff_picks', this)">★ Staff Picks</button>
+            </div>
+
+            <!-- Dynamic Masonry Feed -->
+            <div class="community-masonry-grid" id="communityFeedGrid">
+              <!-- Rendered dynamically by app.js: renderCommunityFeed() -->
+            </div>
+          </div>
+
+          <!-- Share Fit-Check Modal Sheet -->
+          <div class="share-fit-modal hidden" id="shareFitCheckModal">
+            <div class="share-fit-sheet">
+              <div class="sheet-drag-handle"></div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;">Share Your Fit-Check</h3>
+                <button type="button" class="sheet-close-btn" onclick="app.closeShareFitModal()">✕</button>
+              </div>
+              <p style="margin: 0; font-size: 0.78rem; color: #71717A;">Share your active mannequin styling with the Woobi fashion community.</p>
+
+              <div style="display: flex; gap: 12px; align-items: center; background: #F4F4F5; padding: 10px; border-radius: 12px;">
+                <img id="shareFitPreviewImg" src="assets/model_tryon_navy.jpg" style="width: 56px; height: 56px; border-radius: 8px; object-fit: cover;" alt="Preview">
+                <div>
+                  <strong style="font-size: 0.85rem;" id="shareFitOutfitName">Current Studio Look</strong>
+                  <span style="display: block; font-size: 0.74rem; color: #71717A;" id="shareFitOutfitPieces">Navy Shirt + Taupe Chinos</span>
+                </div>
+              </div>
+
+              <div>
+                <label style="display: block; font-size: 0.76rem; font-weight: 600; margin-bottom: 4px;">Look Title</label>
+                <input type="text" id="shareFitTitle" placeholder="e.g. Rainy Day Minimal Layering" style="width: 100%; height: 40px; border-radius: 8px; border: 1px solid #D4D4D8; padding: 0 12px; font-size: 0.85rem; box-sizing: border-box;">
+              </div>
+
+              <div>
+                <label style="display: block; font-size: 0.76rem; font-weight: 600; margin-bottom: 4px;">Aesthetic Tags</label>
+                <input type="text" id="shareFitTags" placeholder="#CleanFit #SmartCasual #NavyVibes" style="width: 100%; height: 40px; border-radius: 8px; border: 1px solid #D4D4D8; padding: 0 12px; font-size: 0.85rem; box-sizing: border-box;">
+              </div>
+
+              <button type="button" class="btn-olive-primary" style="margin-top: 6px;" onclick="app.submitCommunityPost()">
+                🚀 Post to Community
+              </button>
+            </div>
+          </div>
+          <div class="phone-home-indicator"></div>
+        </section>
+
+        <!-- ===================================================================
+             SCREEN: FASHION CATEGORIES & TAXONOMY EXPLORATION
+             =================================================================== -->
+        <section class="phone-screen" id="screen-explore" style="overflow-y: auto;">
+          <div class="screen-sub-header">
+            <button class="nav-back-arrow" onclick="app.goToScreen('today')" aria-label="Back">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <span class="sub-header-title">Fashion Explorer</span>
+            <div style="width: 20px;"></div>
+          </div>
+
+          <div class="screen-body-padded">
+            <!-- Search bar -->
+            <div class="search-input-wrap" style="margin-bottom: 12px;">
+              <span class="input-icon">🔍</span>
+              <input type="text" id="exploreSearchInput" placeholder="Search oxford, pleated, linen, baggy..." oninput="app.onExploreSearch(this.value)">
+            </div>
+
+            <!-- Major Category Tabs -->
+            <div class="explore-cat-tabs" id="exploreCatTabs">
+              <button class="cat-pill active" onclick="app.switchExploreCat('tops', this)">👕 Tops</button>
+              <button class="cat-pill" onclick="app.switchExploreCat('bottoms', this)">👖 Bottoms</button>
+              <button class="cat-pill" onclick="app.switchExploreCat('shoes', this)">👟 Footwear</button>
+              <button class="cat-pill" onclick="app.switchExploreCat('accessories', this)">⌚ Accessories</button>
+            </div>
+
+            <!-- Subcategory Taxonomy Chips -->
+            <div class="explore-subcat-scroll" id="exploreSubcatChips">
+              <!-- Dynamically populated based on active category -->
+            </div>
+
+            <!-- Catalog Items Grid -->
+            <div class="explore-grid" id="exploreCatalogGrid">
+              <!-- Dynamically rendered by app.js: renderExploreGrid() -->
+            </div>
+          </div>
           <div class="phone-home-indicator"></div>
         </section>
 
@@ -2637,6 +2795,22 @@
                   </svg>
                 </div>
                 <div class="simple-item-text">Weekly Planner</div>
+                <div class="simple-item-chevron">›</div>
+              </div>
+
+              <div class="simple-item-row" onclick="app.goToScreen('explore')">
+                <div class="simple-item-icon">
+                  <span style="font-size: 16px;">🔍</span>
+                </div>
+                <div class="simple-item-text">Fashion Explorer (Taxonomy)</div>
+                <div class="simple-item-chevron">›</div>
+              </div>
+
+              <div class="simple-item-row" onclick="app.goToScreen('community')">
+                <div class="simple-item-icon">
+                  <span style="font-size: 16px;">🌐</span>
+                </div>
+                <div class="simple-item-text">Community Looks & Fit-Checks</div>
                 <div class="simple-item-chevron">›</div>
               </div>
 
@@ -4577,7 +4751,7 @@
                     Policy</a></span>
               </label>
 
-              <button class="btn-olive-primary" onclick="app.goToScreen('style-pref')">
+              <button class="btn-olive-primary" onclick="app.handleCreateAccount()">
                 Create account
               </button>
             </div>
@@ -5012,10 +5186,132 @@
         </div>
       </div>
 
-      <div class="sheet-footer-action">
+      <div class="sheet-footer-action" style="display: flex; flex-direction: column; gap: 10px;">
+        <button type="button" class="btn-fashn-tryon-entry" onclick="app.openModalGarmentInFashn()" style="background: linear-gradient(135deg, #222B1E 0%, #4B5842 100%); color: #FAF9F6; border: none; border-radius: 14px; padding: 13px 18px; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;">
+          <span>✨</span> Photorealistic AI Try-On (FASHN v1.5)
+        </button>
         <button class="btn-olive-primary" onclick="app.saveModalConditionChanges()">
           Save Condition & Fit
         </button>
+        <button type="button" class="btn-sheet-delete" onclick="app.deleteCurrentModalGarment()" style="background: rgba(239, 68, 68, 0.08); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 14px; padding: 13px 18px; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s ease;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+          Remove from Wardrobe
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FASHN VTON v1.5 AI Photorealistic Pixel-Space Try-On Studio Modal -->
+  <div class="fashn-tryon-modal hidden" id="fashnTryOnModal">
+    <div class="fashn-tryon-backdrop" onclick="app.closeFashnTryOnModal()"></div>
+    <div class="fashn-tryon-sheet" onclick="event.stopPropagation()">
+      <div class="fashn-modal-header">
+        <div>
+          <span class="fashn-engine-tag" id="fashnEngineStatusBadge">✨ FASHN VTON v1.5 · Checking Engine...</span>
+          <h3 class="fashn-modal-title">AI Photorealistic Try-On</h3>
+        </div>
+        <button type="button" class="sheet-close-btn" onclick="app.closeFashnTryOnModal()" aria-label="Close">✕</button>
+      </div>
+
+      <div class="fashn-modal-body">
+        <!-- Dual Input Cards -->
+        <div class="fashn-inputs-grid">
+          <div class="fashn-input-card">
+            <div class="fashn-card-label">1. Person / Model Photo</div>
+            <div class="fashn-preview-box" id="fashnPersonPreviewBox">
+              <img id="fashnPersonImg" class="hidden" alt="Person preview">
+              <div id="fashnPersonPlaceholder" class="fashn-placeholder">
+                <span>🧍</span>
+                <small>Upload your photo or snap 3D mannequin</small>
+              </div>
+            </div>
+            <div class="fashn-card-actions">
+              <label class="fashn-mini-btn">
+                📁 Upload
+                <input type="file" id="fashnPersonFileInput" accept="image/*" hidden onchange="app.handleFashnPersonFile(event)">
+              </label>
+              <button type="button" class="fashn-mini-btn" onclick="app.captureMannequinForFashn()">📸 3D Model</button>
+            </div>
+          </div>
+
+          <div class="fashn-input-card">
+            <div class="fashn-card-label">2. Target Garment</div>
+            <div class="fashn-preview-box" id="fashnGarmentPreviewBox">
+              <img id="fashnGarmentImg" src="assets/navy_shirt.jpg" alt="Garment preview">
+            </div>
+            <div class="fashn-card-actions">
+              <label class="fashn-mini-btn">
+                👕 Change Photo
+                <input type="file" id="fashnGarmentFileInput" accept="image/*" hidden onchange="app.handleFashnGarmentFile(event)">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- FASHN VTON v1.5 Parameters -->
+        <div class="fashn-controls-section">
+          <div class="fashn-control-row">
+            <span class="fashn-ctrl-label">Category</span>
+            <div class="fashn-pill-group" id="fashnCatGroup">
+              <button type="button" class="fashn-opt-pill active" data-val="tops" onclick="app.setFashnCategory('tops', this)">Tops</button>
+              <button type="button" class="fashn-opt-pill" data-val="bottoms" onclick="app.setFashnCategory('bottoms', this)">Bottoms</button>
+              <button type="button" class="fashn-opt-pill" data-val="one-pieces" onclick="app.setFashnCategory('one-pieces', this)">Dress / 1-Piece</button>
+            </div>
+          </div>
+
+          <div class="fashn-control-row">
+            <span class="fashn-ctrl-label">Photo Type</span>
+            <div class="fashn-pill-group" id="fashnPhotoTypeGroup">
+              <button type="button" class="fashn-opt-pill active" data-val="flat-lay" onclick="app.setFashnPhotoType('flat-lay', this)">Flat-Lay</button>
+              <button type="button" class="fashn-opt-pill" data-val="model" onclick="app.setFashnPhotoType('model', this)">Worn by Model</button>
+            </div>
+          </div>
+
+          <div class="fashn-control-row">
+            <span class="fashn-ctrl-label">Diffusion Steps</span>
+            <div class="fashn-pill-group" id="fashnStepsGroup">
+              <button type="button" class="fashn-opt-pill" data-val="20" onclick="app.setFashnSteps(20, this)">Fast (20)</button>
+              <button type="button" class="fashn-opt-pill active" data-val="30" onclick="app.setFashnSteps(30, this)">Balanced (30)</button>
+              <button type="button" class="fashn-opt-pill" data-val="50" onclick="app.setFashnSteps(50, this)">HD (50)</button>
+            </div>
+          </div>
+
+          <label class="fashn-segfree-toggle">
+            <input type="checkbox" id="fashnSegFreeCheck" checked>
+            <span>Segmentation-Free Mode (maskless natural drape &amp; body preservation)</span>
+          </label>
+        </div>
+
+        <button type="button" class="btn-olive-primary fashn-generate-btn" id="btnRunFashnVton" onclick="app.runFashnVtonTryOn()">
+          ✨ Generate Photorealistic Try-On
+        </button>
+
+        <!-- Progress Banner -->
+        <div class="fashn-loading-box hidden" id="fashnLoadingBox">
+          <div class="fashn-spinner"></div>
+          <div>
+            <strong id="fashnLoadingTitle">Synthesizing pixel-space try-on...</strong>
+            <p id="fashnLoadingSub">Running FASHN VTON v1.5 DWPose + MMDiT inference</p>
+          </div>
+        </div>
+
+        <!-- Before / After Interactive Result Stage -->
+        <div class="fashn-result-section hidden" id="fashnResultSection">
+          <div class="fashn-result-header">
+            <span>Result (Drag slider: Before ↔ After)</span>
+            <span class="fashn-result-meta" id="fashnResultMeta">Completed</span>
+          </div>
+          <div class="fashn-compare-stage" id="fashnCompareStage">
+            <img id="fashnBeforeImg" class="fashn-compare-before" alt="Before">
+            <img id="fashnAfterImg" class="fashn-compare-after" alt="After Try-On">
+            <div class="fashn-compare-divider" id="fashnCompareDivider"></div>
+            <input type="range" min="0" max="100" value="100" class="fashn-compare-slider" id="fashnCompareSlider" oninput="app.updateFashnCompareSlider(this.value)">
+          </div>
+          <div class="fashn-result-actions">
+            <button type="button" class="fashn-action-btn" onclick="app.saveFashnResultToLooks()">💾 Save to Looks</button>
+            <button type="button" class="fashn-action-btn" onclick="app.downloadFashnResult()">⬇️ Download</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

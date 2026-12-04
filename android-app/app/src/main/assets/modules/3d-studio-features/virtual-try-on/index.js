@@ -13,6 +13,11 @@ import {
 } from './GarmentCatalog.js';
 import { TryOnContract, TRY_ON_EVENTS } from './TryOnContract.js';
 import { VirtualTryOn, createVirtualTryOn } from './VirtualTryOn.js';
+import { GarmentTextureSynthesizer } from './GarmentTextureSynthesizer.js';
+import { GarmentReconstructor3D } from './GarmentReconstructor3D.js';
+import { FashnVtonClient, createFashnVtonClient } from './FashnVtonClient.js';
+import { Hunyuan3DClient, createHunyuan3DClient } from './Hunyuan3DClient.js';
+import { OpenTryOnClient, createOpenTryOnClient } from './OpenTryOnClient.js';
 
 export {
   GARMENT_CATEGORIES,
@@ -24,7 +29,15 @@ export {
   TryOnContract,
   TRY_ON_EVENTS,
   VirtualTryOn,
-  createVirtualTryOn
+  createVirtualTryOn,
+  GarmentTextureSynthesizer,
+  GarmentReconstructor3D,
+  FashnVtonClient,
+  createFashnVtonClient,
+  Hunyuan3DClient,
+  createHunyuan3DClient,
+  OpenTryOnClient,
+  createOpenTryOnClient
 };
 
 if (typeof window !== 'undefined') {
@@ -38,6 +51,14 @@ if (typeof window !== 'undefined') {
     TryOnContract,
     TRY_ON_EVENTS,
     VirtualTryOn,
-    createVirtualTryOn
+    createVirtualTryOn,
+    GarmentTextureSynthesizer,
+    GarmentReconstructor3D,
+    FashnVtonClient,
+    createFashnVtonClient,
+    Hunyuan3DClient,
+    createHunyuan3DClient,
+    OpenTryOnClient,
+    createOpenTryOnClient
   };
 }

@@ -117,8 +117,9 @@ export class WardrobeModel {
       }
     });
 
-    // Internal shelf warm point lights
-    if (typeof THREE.PointLight !== 'undefined') {
+    // Internal shelf warm point lights (Desktop/High-End)
+    const isMobile = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (typeof window !== 'undefined' && window.innerWidth <= 768));
+    if (!isMobile && typeof THREE.PointLight !== 'undefined') {
       const shelfLight1 = new THREE.PointLight(0xFFA834, 1.15, 2.8);
       shelfLight1.position.set(0, 2.15, 0.14);
       proceduralGroup.add(shelfLight1);

@@ -93,8 +93,9 @@ export class WardrobeMaterials {
       }
     });
 
-    // Add calibrated warm internal illumination
-    if (typeof THREE !== 'undefined' && typeof THREE.PointLight !== 'undefined') {
+    // Add calibrated warm internal illumination (Desktop/High-End)
+    const isMobile = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (typeof window !== 'undefined' && window.innerWidth <= 768));
+    if (!isMobile && typeof THREE !== 'undefined' && typeof THREE.PointLight !== 'undefined') {
       if (!model.userData.hasShelfLights) {
         model.userData.hasShelfLights = true;
 

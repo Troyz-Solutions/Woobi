@@ -6,9 +6,12 @@
 import { API_ROUTES, HTTP_STATUS, ApiContract } from './ApiContract.js';
 import { createRecommendationEngine } from '../../3d-studio-features/outfit-recommendations/index.js';
 import { createWardrobeAiEngine } from '../wardrobe-ai/index.js';
+import { createFashnVtonService } from '../fashn-vton/index.js';
+import { createHunyuan3DService } from '../hunyuan3d/index.js';
+import { createOpenTryOnService } from '../opentryon/index.js';
 
 export class ApiController {
-  constructor(router, { security, auth, database, storage }) {
+  constructor(router, { security, auth, database, storage, fashnVton = null, hunyuan3D = null, openTryOn = null }) {
     this.router = router;
     this.security = security;
     this.auth = auth;
@@ -16,6 +19,12 @@ export class ApiController {
     this.storage = storage;
     this.recommendationEngine = createRecommendationEngine();
     this.wardrobeAi = createWardrobeAiEngine();
+    this.fashnVton = fashnVton || createFashnVtonService();
+    this.hunyuan3D = hunyuan3D || createHunyuan3DService();
+    this.openTryOn = openTryOn || createOpenTryOnService({
+      fashnVton: this.fashnVton,
+      hunyuan3D: this.hunyuan3D
+    });
 
     this.setupMiddlewares();
     this.setupRoutes();
@@ -308,6 +317,133 @@ export class ApiController {
         preferenceScore
       });
 
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(result));
+    });
+
+    // ------------------------------------------------------------------------
+    // 4C. FASHN VTON v1.5 PHOTOREALISTIC PIXEL-SPACE VIRTUAL TRY-ON
+    // ------------------------------------------------------------------------
+    this.router.get(API_ROUTES.TRYON_V15_STATUS, async (req, res) => {
+      const status = await this.fashnVton.getStatus();
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(status));
+    });
+
+    this.router.post(API_ROUTES.TRYON_V15_RUN, async (req, res) => {
+      const body = req.body || {};
+      if (!body.personImage || !body.garmentImage) {
+        return this.router.sendJson(
+          res,
+          HTTP_STATUS.BAD_REQUEST,
+          ApiContract.createErrorEnvelope('Both personImage and garmentImage are required for FASHN VTON v1.5.')
+        );
+      }
+
+      const result = await this.fashnVton.runTryOn({
+        personImage: body.personImage,
+        garmentImage: body.garmentImage,
+        category: body.category || 'tops',
+        subcategory: body.subcategory || '',
+        garmentPhotoType: body.garmentPhotoType || 'auto',
+        imageContext: body.imageContext || null,
+        numSamples: body.numSamples || 1,
+        numTimesteps: body.numTimesteps || 30,
+        guidanceScale: body.guidanceScale || 1.5,
+        seed: body.seed ?? 42,
+        segmentationFree: body.segmentationFree !== false,
+        provider: body.provider || 'auto',
+        modelName: body.modelName || 'tryon-v1.5'
+      });
+
+      if (!result.success) {
+        return this.router.sendJson(
+          res,
+          HTTP_STATUS.BAD_REQUEST,
+          ApiContract.createErrorEnvelope(result.error || 'FASHN VTON v1.5 inference failed', result)
+        );
+      }
+
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(result));
+    });
+
+    this.router.get(API_ROUTES.TRYON_V15_JOB, async (req, res) => {
+      const job = this.fashnVton.getJob(req.params.id);
+      if (!job) {
+        return this.router.sendJson(res, HTTP_STATUS.NOT_FOUND, ApiContract.createErrorEnvelope('FASHN VTON job not found'));
+      }
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(job));
+    });
+
+    // ------------------------------------------------------------------------
+    // 4D. TENCENT HUNYUAN3D-2.1 IMAGE-TO-3D & PBR MATERIAL RECONSTRUCTION
+    // ------------------------------------------------------------------------
+    this.router.get(API_ROUTES.HUNYUAN3D_STATUS, async (req, res) => {
+      const status = await this.hunyuan3D.getStatus();
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(status));
+    });
+
+    this.router.post(API_ROUTES.HUNYUAN3D_GENERATE, async (req, res) => {
+      const body = req.body || {};
+      if (!body.garmentImage) {
+        return this.router.sendJson(
+          res,
+          HTTP_STATUS.BAD_REQUEST,
+          ApiContract.createErrorEnvelope('garmentImage is required for Hunyuan3D-2.1 3D reconstruction.')
+        );
+      }
+
+      const result = await this.hunyuan3D.generate3DGarment(body);
+      if (!result.success) {
+        return this.router.sendJson(
+          res,
+          HTTP_STATUS.BAD_REQUEST,
+          ApiContract.createErrorEnvelope(result.error || 'Hunyuan3D-2.1 generation failed', result)
+        );
+      }
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(result));
+    });
+
+    this.router.get(API_ROUTES.HUNYUAN3D_JOB, async (req, res) => {
+      const job = this.hunyuan3D.getJob(req.params.id);
+      if (!job) {
+        return this.router.sendJson(res, HTTP_STATUS.NOT_FOUND, ApiContract.createErrorEnvelope('Hunyuan3D job not found'));
+      }
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(job));
+    });
+
+    // ------------------------------------------------------------------------
+    // 4E. OPENTRYON UNIFIED REGISTRY & SITUATION ROUTER
+    // ------------------------------------------------------------------------
+    this.router.get(API_ROUTES.OPENTRYON_STATUS, async (req, res) => {
+      const status = await this.openTryOn.getStatus();
+      return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(status));
+    });
+
+    this.router.post(API_ROUTES.OPENTRYON_PREPROCESS, async (req, res) => {
+      const prep = this.openTryOn.analyzeAndPreprocessSituation(req.body || {});
+      const statusCode = prep.valid ? HTTP_STATUS.OK : HTTP_STATUS.BAD_REQUEST;
+      return this.router.sendJson(
+        res,
+        statusCode,
+        prep.valid ? ApiContract.createSuccessEnvelope(prep) : ApiContract.createErrorEnvelope(prep.error, prep)
+      );
+    });
+
+    this.router.post(API_ROUTES.OPENTRYON_INVOKE, async (req, res) => {
+      const body = req.body || {};
+      const result = await this.openTryOn.invokeModel({
+        service: body.service || 'vton',
+        model: body.model || 'auto',
+        payload: body.payload || body,
+        dryRun: Boolean(body.dryRun),
+        fallback: body.fallback !== false
+      });
+      if (!result.success) {
+        return this.router.sendJson(
+          res,
+          HTTP_STATUS.BAD_REQUEST,
+          ApiContract.createErrorEnvelope(result.error || 'OpenTryOn invocation failed', result)
+        );
+      }
       return this.router.sendJson(res, HTTP_STATUS.OK, ApiContract.createSuccessEnvelope(result));
     });
 

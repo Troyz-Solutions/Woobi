@@ -6,31 +6,37 @@
 export const FEMALE_AVATAR_PATHS = [
   'assets/models/avatar_female.glb',
   'avatar_female.glb',
+  '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Femal_Mannique.glb',
   'seren_avatar.glb'
 ];
 
 export const MALE_AVATAR_PATHS = [
   'assets/models/avatar_male.glb',
-  'avatar_male.glb'
+  'avatar_male.glb',
+  '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Male_Mannique.glb'
 ];
 
 export const AVATAR_ASSET_PATHS = [
   'assets/models/avatar_female.glb',
   'avatar_female.glb',
+  '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Femal_Mannique.glb',
   'seren_avatar.glb',
   'assets/models/avatar_male.glb',
-  'avatar_male.glb'
+  'avatar_male.glb',
+  '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Male_Mannique.glb'
 ];
 
 export const MANNEQUIN_ASSET_PATHS = {
   female: [
     'assets/models/avatar_female.glb',
     'avatar_female.glb',
+    '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Femal_Mannique.glb',
     'seren_avatar.glb'
   ],
   male: [
     'assets/models/avatar_male.glb',
-    'avatar_male.glb'
+    'avatar_male.glb',
+    '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Male_Mannique.glb'
   ]
 };
 
@@ -69,7 +75,8 @@ export class AvatarAssets {
         return;
       }
 
-      const url = urls[index];
+      const rawUrl = urls[index];
+      const url = rawUrl + (rawUrl.includes('?') ? '&' : '?') + 'v=20261125_fast_butter_v6';
       loader.load(
         url,
         (gltf) => {
@@ -93,9 +100,32 @@ export class AvatarAssets {
             model.userData.animations = gltf.animations;
           }
 
-          // Strictly preserve 8cm dais elevation grounding contract (avatarRoot is positioned at y = 0.080)
-          model.scale.set(0.96, 0.96, 0.96);
-          model.position.set(0, 0, 0);
+          // 1. Calculate raw model bounding box and dimensions
+          const rawBox = new THREE.Box3().setFromObject(model);
+          const rawSize = new THREE.Vector3();
+          rawBox.getSize(rawSize);
+
+          // 2. Proportional runway scaling:
+          // Standard female runway mannequin is ~1.75m, male is ~1.85m.
+          let targetScale = 0.96;
+          if (rawSize.y > 0.4 && rawSize.y < 1.3) {
+            targetScale = (1.75 / rawSize.y) * 0.96;
+          } else if (rawSize.y > 2.2) {
+            targetScale = (1.85 / rawSize.y) * 0.96;
+          }
+          model.scale.set(targetScale, targetScale, targetScale);
+
+          // 3. Ground the mannequin feet cleanly at Y = 0 on the stage dais, and center X and Z
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const groundOffsetY = -scaledBox.min.y;
+          const centerOffsetX = -(scaledBox.min.x + scaledBox.max.x) / 2;
+          const centerOffsetZ = -(scaledBox.min.z + scaledBox.max.z) / 2;
+
+          model.position.set(centerOffsetX, groundOffsetY, centerOffsetZ);
+          model.userData.groundOffsetY = groundOffsetY;
+          model.userData.centerOffsetX = centerOffsetX;
+          model.userData.centerOffsetZ = centerOffsetZ;
+          model.userData.targetScale = targetScale;
 
           // Helper to generate cylindrical UV coordinates for meshes without UVs so tactile textures map properly
           const ensureUVs = (geo) => {
@@ -131,6 +161,15 @@ export class AvatarAssets {
               child.castShadow = true;
               child.receiveShadow = true;
               child.frustumCulled = false;
+
+              // Ensure smooth vertex normals exist for flawless PBR lighting
+              if (child.geometry && (!child.geometry.attributes.normal || child.geometry.attributes.normal.count === 0)) {
+                child.geometry.computeVertexNormals();
+                if (child.material) {
+                  if (Array.isArray(child.material)) child.material.forEach(m => { m.flatShading = false; m.needsUpdate = true; });
+                  else { child.material.flatShading = false; child.material.needsUpdate = true; }
+                }
+              }
 
               // Clone material per mesh so top, bottom, and shoes slots can be styled independently
               if (child.material && !child.material._isIsolated) {

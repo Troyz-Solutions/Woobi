@@ -372,8 +372,8 @@
 
   const _navigationHistory = [];
 
-  function goToScreen(screenId) {
-    if (state.currentScreen && state.currentScreen !== screenId && screenId !== 'welcome' && screenId !== 'signin') {
+  function goToScreen(screenId, opts = {}) {
+    if (!opts.skipHistory && state.currentScreen && state.currentScreen !== screenId && screenId !== 'welcome' && screenId !== 'signin') {
       if (_navigationHistory.length === 0 || _navigationHistory[_navigationHistory.length - 1] !== state.currentScreen) {
         _navigationHistory.push(state.currentScreen);
         if (_navigationHistory.length > 20) _navigationHistory.shift();
@@ -446,6 +446,10 @@
       renderWeeklyCalendar();
     } else if (screenId === 'profile') {
       updateProfileScreenData();
+    } else if (screenId === 'community') {
+      renderCommunityFeed(state.communityActiveTab || 'for_you');
+    } else if (screenId === 'explore') {
+      switchExploreCat(state.exploreActiveCategory || 'tops');
     } else if (screenId === 'premium') {
       updateSubscriptionUI();
       switchPlanView('pro');
@@ -986,6 +990,180 @@
     }
     showToast('✓ Outfit selected! Marked as planned for today.');
     goToScreen('outfit-ready');
+  }
+
+  // =========================================================================
+  // 4B. SÉRÉN AI FASHION CHATBOT (DOMAIN REASONING & WARDROBE CONTEXT)
+  // =========================================================================
+  let _activeStylistTab = 'engine';
+
+  function switchStylistTab(tab) {
+    _activeStylistTab = tab;
+    const btnEngine = document.getElementById('tabBtnStylistEngine');
+    const btnChat = document.getElementById('tabBtnStylistChat');
+    const qView = document.getElementById('stylistQuestionnaireView');
+    const aView = document.getElementById('stylistAnalyzingView');
+    const rView = document.getElementById('stylistResultView');
+    const cView = document.getElementById('stylistChatView');
+
+    if (btnEngine) btnEngine.classList.toggle('active', tab === 'engine');
+    if (btnChat) btnChat.classList.toggle('active', tab === 'chat');
+
+    if (tab === 'engine') {
+      if (cView) cView.classList.add('hidden');
+      if (rView && !rView.classList.contains('hidden')) {
+        // keep result view visible
+      } else if (aView && !aView.classList.contains('hidden')) {
+        // keep analyzing view
+      } else if (qView) {
+        qView.classList.remove('hidden');
+      }
+    } else {
+      if (qView) qView.classList.add('hidden');
+      if (aView) aView.classList.add('hidden');
+      if (rView) rView.classList.add('hidden');
+      if (cView) {
+        cView.classList.remove('hidden');
+        const input = document.getElementById('serenChatInput');
+        if (input) setTimeout(() => input.focus(), 100);
+      }
+    }
+  }
+
+  function sendSerenChatMessage(text) {
+    const input = document.getElementById('serenChatInput');
+    if (input) input.value = text;
+    handleSerenChatSubmit();
+  }
+
+  function handleSerenChatSubmit() {
+    const input = document.getElementById('serenChatInput');
+    const container = document.getElementById('serenChatMessages');
+    if (!input || !container) return;
+
+    const userText = input.value.trim();
+    if (!userText) return;
+    input.value = '';
+
+    // 1. Render User Message
+    const userMsg = document.createElement('div');
+    userMsg.className = 'seren-chat-msg user';
+    userMsg.innerHTML = `
+      <div class="seren-avatar-mini">👤</div>
+      <div class="seren-bubble"><p>${escapeHtml(userText)}</p></div>
+    `;
+    container.appendChild(userMsg);
+    container.scrollTop = container.scrollHeight;
+
+    // 2. Telemetry & Live Wardrobe Context Gathering
+    const cleanItems = WARDROBE_ITEMS.filter(i => i.condition === 'clean');
+    const cleanTops = cleanItems.filter(isShirt);
+    const cleanBottoms = cleanItems.filter(isPant);
+    const cleanShoes = cleanItems.filter(isShoe);
+
+    const q = userText.toLowerCase();
+
+    // 3. AI Reasoning & Response Formulation
+    setTimeout(() => {
+      let botHtml = '';
+
+      if (q.includes('navy') || q.includes('shirt') || q.includes('stripe')) {
+        const topItem = cleanTops.find(t => t.name.toLowerCase().includes('navy') || t.name.toLowerCase().includes('shirt')) || cleanTops[0] || { id: 'navy_shirt', name: 'Navy shirt', photo: 'assets/navy_shirt.jpg' };
+        const botItem = cleanBottoms.find(b => b.name.toLowerCase().includes('chino') || b.name.toLowerCase().includes('beige')) || cleanBottoms[0] || { id: 'taupe_wide', name: 'Taupe wide chinos', photo: 'assets/beige_chinos.jpg' };
+        const shoeItem = cleanShoes[0] || { id: 'sneakers', name: 'White sneakers', photo: 'assets/white_sneakers.jpg' };
+
+        botHtml = `
+          <p>Your <strong>${topItem.name}</strong> has a versatile micro-structure and deep chromatic saturation.</p>
+          <p>I recommend pairing it with <strong>${botItem.name}</strong> for a clean 4.2:1 tonal contrast ratio, finished with minimalist footwear.</p>
+          <div class="seren-chat-card">
+            <div class="seren-chat-card-top">
+              <img src="${topItem.photo || 'assets/navy_shirt.jpg'}" alt="${topItem.name}" onerror="this.src='assets/navy_shirt.jpg'">
+              <div class="seren-chat-card-info">
+                <span class="seren-chat-card-title">${topItem.name} + ${botItem.name}</span>
+                <span class="seren-chat-card-sub">97% Engine Harmony Synergy</span>
+              </div>
+            </div>
+            <div class="seren-chat-card-actions">
+              <button type="button" class="seren-chat-card-btn primary" onclick="app.tryOnSpecificOutfit('${topItem.id}', '${botItem.id}', '${shoeItem.id}')">
+                ✨ Try on Mannequin
+              </button>
+              <button type="button" class="seren-chat-card-btn secondary" onclick="app.openCustomBuilderWithOutfit('${topItem.id}', '${botItem.id}', '${shoeItem.id}')">
+                🛠️ Customize
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (q.includes('date') || q.includes('dinner') || q.includes('evening') || q.includes('party')) {
+        const topItem = cleanTops[0] || { id: 'navy_shirt', name: 'Navy shirt', photo: 'assets/navy_shirt.jpg' };
+        const botItem = cleanBottoms.find(b => b.name.toLowerCase().includes('denim') || b.name.toLowerCase().includes('dark')) || cleanBottoms[0] || { id: 'taupe_wide', name: 'Dark denim jeans', photo: 'assets/beige_chinos.jpg' };
+        const shoeItem = cleanShoes[0] || { id: 'sneakers', name: 'Clean leather sneakers', photo: 'assets/white_sneakers.jpg' };
+
+        botHtml = `
+          <p>For an intimate evening setting, the key is <strong>subtle textural contrast</strong> rather than loud patterns.</p>
+          <p>I've curated a relaxed, refined evening silhouette using your clean pieces:</p>
+          <div class="seren-chat-card">
+            <div class="seren-chat-card-top">
+              <img src="${topItem.photo || 'assets/navy_shirt.jpg'}" alt="${topItem.name}" onerror="this.src='assets/navy_shirt.jpg'">
+              <div class="seren-chat-card-info">
+                <span class="seren-chat-card-title">Evening Refined Silhouette</span>
+                <span class="seren-chat-card-sub">${topItem.name} · ${botItem.name}</span>
+              </div>
+            </div>
+            <div class="seren-chat-card-actions">
+              <button type="button" class="seren-chat-card-btn primary" onclick="app.tryOnSpecificOutfit('${topItem.id}', '${botItem.id}', '${shoeItem.id}')">
+                ✨ Equip on Mannequin
+              </button>
+              <button type="button" class="seren-chat-card-btn secondary" onclick="app.likeRecommendedOutfit('date_look')">
+                ❤️ Like
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (q.includes('clean') || q.includes('laundry') || q.includes('how many')) {
+        const dirtyItems = WARDROBE_ITEMS.filter(i => i.condition === 'dirty');
+        botHtml = `
+          <p>You have <strong>${cleanItems.length} items clean and ready</strong> to wear today (${cleanTops.length} tops, ${cleanBottoms.length} bottoms, ${cleanShoes.length} pairs of shoes).</p>
+          <p>${dirtyItems.length > 0 ? `🧺 There are <strong>${dirtyItems.length} items in your laundry basket</strong> that I have excluded from daily recommendations.` : '✨ All your clothes are clean and ready to style!'}</p>
+        `;
+      } else if (q.includes('college') || q.includes('casual') || q.includes('comfortable')) {
+        const topItem = cleanTops.find(t => t.name.toLowerCase().includes('tee') || t.name.toLowerCase().includes('kurta') || t.name.toLowerCase().includes('shirt')) || cleanTops[0];
+        const botItem = cleanBottoms.find(b => b.name.toLowerCase().includes('chino') || b.name.toLowerCase().includes('cargo')) || cleanBottoms[0];
+        const shoeItem = cleanShoes[0];
+
+        botHtml = `
+          <p>For college comfort, go for <strong>breathable cotton</strong> with effortless proportions.</p>
+          <p>Here is an easy everyday pairing that stays crisp throughout long lectures:</p>
+          <div class="seren-chat-card">
+            <div class="seren-chat-card-top">
+              <img src="${topItem ? topItem.photo : 'assets/navy_shirt.jpg'}" alt="College Look" onerror="this.src='assets/navy_shirt.jpg'">
+              <div class="seren-chat-card-info">
+                <span class="seren-chat-card-title">College Easy Flow</span>
+                <span class="seren-chat-card-sub">Breathable · 95% Synergy</span>
+              </div>
+            </div>
+            <div class="seren-chat-card-actions">
+              <button type="button" class="seren-chat-card-btn primary" onclick="app.tryOnSpecificOutfit('${topItem?.id}', '${botItem?.id}', '${shoeItem?.id}')">
+                ✨ Try on Mannequin
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        botHtml = `
+          <p>I analyze your digital wardrobe across <strong>10 fashion dimensions</strong>: tonal color ratio, formality coherence, fabric texture synergy, and occasion balance.</p>
+          <p>You can ask me to style any specific shirt or trouser, recommend an outfit for any occasion, or tap <strong>Outfit Studio</strong> to generate a complete look!</p>
+        `;
+      }
+
+      const botMsg = document.createElement('div');
+      botMsg.className = 'seren-chat-msg bot';
+      botMsg.innerHTML = `
+        <div class="seren-avatar-mini">✨</div>
+        <div class="seren-bubble">${botHtml}</div>
+      `;
+      container.appendChild(botMsg);
+      container.scrollTop = container.scrollHeight;
+    }, 450);
   }
 
   // =========================================================================
@@ -1551,6 +1729,26 @@
       );
     }
 
+    // Deduplicate and consolidate legacy dual-side split items
+    const seenIds = new Set();
+    const dedupedItems = [];
+    let candidateDual = null;
+    for (const item of items) {
+      if (seenIds.has(item.id)) continue;
+      seenIds.add(item.id);
+      if (item.name === 'Shirt #2' && candidateDual) {
+        if (!candidateDual.photoBack) candidateDual.photoBack = item.photoFront || item.photo;
+        candidateDual.dualSide = true;
+        candidateDual.name = 'Navy Striped Shirt';
+        continue;
+      }
+      if (item.name === 'Shirt #1' || item.name === 'Shirt') {
+        candidateDual = item;
+      }
+      dedupedItems.push(item);
+    }
+    items = dedupedItems;
+
     containers.forEach(c => { c.innerHTML = ''; });
 
     if (items.length === 0) {
@@ -1559,7 +1757,7 @@
           <span class="empty-icon">${activeCat === 'Shirts' ? '👕' : (activeCat === 'Pants' ? '👖' : (activeCat === 'Shoes' ? '👟' : (activeCat === 'Accessories' ? '⌚' : '👗')))}</span>
           <h3>No ${activeCat} found</h3>
           <p>${q ? `No items match "${query}" in this category.` : `You don't have any items in ${activeCat} yet.`}</p>
-          <button class="btn-olive-primary" style="font-size:0.8rem; padding:8px 16px;" onclick="app.goToScreen('add-wardrobe')">
+          <button class="btn-olive-primary" style="font-size:0.8rem; padding:8px 16px;" onclick="app.openClothingCaptureMenu()">
             + Add to ${activeCat}
           </button>
         </div>
@@ -1569,31 +1767,35 @@
       const itemsHtml = items.map(item => {
         const isClean = item.condition === 'clean';
         const statusBadge = isClean
-          ? `<span class="badge-status clean" onclick="event.stopPropagation(); app.toggleItemCondition('${item.id}')" title="Tap to mark in laundry">✨ Clean</span>`
-          : `<span class="badge-status dirty" onclick="event.stopPropagation(); app.toggleItemCondition('${item.id}')" title="Tap to mark clean">🧺 In Laundry</span>`;
+          ? `<span class="w-status-chip clean" onclick="event.stopPropagation(); app.toggleItemCondition('${item.id}')" title="Tap to mark in laundry">✨ Ready</span>`
+          : `<span class="w-status-chip dirty" onclick="event.stopPropagation(); app.toggleItemCondition('${item.id}')" title="Tap to mark ready">🧺 In Care</span>`;
 
-        const fitBadge = item.fit === 'tight'
-          ? `<span class="badge-fit tight">Tight</span>`
-          : item.fit === 'loose'
-            ? `<span class="badge-fit loose">Loose</span>`
-            : `<span class="badge-fit">Perfect fit</span>`;
-
+        const fitLabel = item.fit === 'tight' ? 'Fitted' : item.fit === 'loose' ? 'Relaxed' : 'Tailored';
         const meta = getItemCategoryMeta(item);
 
+        const isEquipped = Boolean(
+          state.activeLook && (
+            state.activeLook.top === item.name ||
+            state.activeLook.bottom === item.name ||
+            state.activeLook.shoes === item.name ||
+            state.activeLook.accessory === item.name
+          )
+        );
+
         return `
-          <div class="wardrobe-item-box" onclick="app.wardrobeEquipById('${item.id}')" title="Tap to wear on studio mannequin">
-            <div class="w-img-wrap">
+          <div class="wardrobe-item-box wardrobe-ref-card ${isEquipped ? 'is-equipped' : ''}" onclick="app.wardrobeEquipAndShowStudio('${item.id}')" title="${item.name}">
+            <div class="w-img-wrap w-img-wrap-ref">
               <img src="${item.photo}" alt="${item.name}" loading="lazy" onerror="this.src='assets/navy_shirt.jpg'">
-              <span class="w-item-cat-badge">${meta.icon} ${meta.label}</span>
-            </div>
-            <div class="w-meta">
-              <div class="w-name" title="${item.name}">${item.name}</div>
-              <div class="w-sub-badges">
-                ${statusBadge}
-                ${fitBadge}
+              <div class="w-floating-wear-capsule" onclick="event.stopPropagation()">
+                <button type="button" class="btn-card-wear-pill ${isEquipped ? 'is-active-worn' : ''}" onclick="app.wardrobeEquipAndShowStudio('${item.id}')" title="Wear on 3D Mannequin">
+                  <svg class="w-hanger-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 7a2 2 0 1 0-2-2c0 1.2 2 2 2 3.5l8 5.2a1.3 1.3 0 0 1-.7 2.3H4.7a1.3 1.3 0 0 1-.7-2.3L12 8.5" />
+                  </svg>
+                  <span>${isEquipped ? 'Wearing' : 'Wear'}</span>
+                </button>
+                <button type="button" class="w-dots-btn-ref" onclick="app.openConditionModal('${item.id}')" title="Garment options" aria-label="Garment options">⋮</button>
               </div>
             </div>
-            <button class="w-dots" onclick="event.stopPropagation(); app.openConditionModal('${item.id}')" title="Item options">⋮</button>
           </div>
         `;
       }).join('');
@@ -1674,6 +1876,132 @@
     const backdrop = document.getElementById('wZoomBackdrop');
     if (zCard) zCard.classList.remove('active');
     if (backdrop) backdrop.classList.remove('active');
+  }
+
+  function deleteWardrobeItem(itemId, confirmFirst = false) {
+    const item = WARDROBE_ITEMS.find(i => i.id === itemId);
+    if (!item) return;
+
+    if (confirmFirst) {
+      const ok = confirm(`Remove "${item.name}" from your wardrobe?`);
+      if (!ok) return;
+    }
+
+    // 1. Remove from WARDROBE_ITEMS array
+    const wIdx = WARDROBE_ITEMS.findIndex(i => i.id === itemId);
+    if (wIdx !== -1) {
+      WARDROBE_ITEMS.splice(wIdx, 1);
+    }
+
+    // 2. Remove from state.wardrobe
+    if (Array.isArray(state.wardrobe)) {
+      state.wardrobe = state.wardrobe.filter(i => i.id !== itemId);
+    }
+
+    // 3. Remove from localStorage captured wardrobe
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const saved = JSON.parse(localStorage.getItem('woobi_captured_wardrobe_v1') || '[]');
+        const updated = saved.filter(i => i.id !== itemId && i.name !== item.name && (!item.captureItemId || i.captureItemId !== item.captureItemId));
+        localStorage.setItem('woobi_captured_wardrobe_v1', JSON.stringify(updated));
+      }
+    } catch (err) {
+      console.warn('Error deleting from localStorage:', err);
+    }
+
+    // 4. Unequip from mannequin if currently worn
+    const catMap = {
+      Tops: 'top',
+      Shirts: 'top',
+      Shirt: 'top',
+      Top: 'top',
+      Bottoms: 'bottom',
+      Pants: 'bottom',
+      Trousers: 'bottom',
+      Bottom: 'bottom',
+      Shoes: 'shoes',
+      Footwear: 'shoes',
+      Sandals: 'shoes',
+      Accessories: 'accessory'
+    };
+    const engineCat = catMap[item.category] || 'top';
+
+    const isEquippedInActiveLook = state.activeLook && (
+      state.activeLook[engineCat] === item.name ||
+      state.activeLook[engineCat] === item.id
+    );
+
+    const studio = window.Studio3D || window.studio3d;
+    const tryOn = studio && studio.features && studio.features.tryOn;
+    const isEquippedIn3D = tryOn && tryOn.equippedOutfit && (
+      tryOn.equippedOutfit[engineCat] === item.id ||
+      tryOn.equippedOutfit[engineCat] === item.name
+    );
+
+    if (isEquippedInActiveLook || isEquippedIn3D) {
+      const defaultOutfit = {
+        top: 'navy_shirt',
+        bottom: 'beige_chinos',
+        shoes: 'white_sneakers',
+        accessory: null
+      };
+      const defaultNames = {
+        top: 'Navy shirt',
+        bottom: 'Beige chinos',
+        shoes: 'White sneakers',
+        accessory: 'None'
+      };
+
+      if (state.activeLook) {
+        state.activeLook[engineCat] = defaultNames[engineCat] || '';
+      }
+
+      if (studio && typeof studio.equipGarment === 'function') {
+        try {
+          if (defaultOutfit[engineCat]) {
+            studio.equipGarment(engineCat, defaultOutfit[engineCat]);
+          } else if (tryOn && typeof tryOn.removeGarment === 'function') {
+            tryOn.removeGarment(engineCat);
+          }
+        } catch (e) {
+          console.warn('Error resetting slot on avatar:', e);
+        }
+      }
+    }
+
+    // 5. Close zoom modal if it was open for this item
+    wardrobeCloseZoom();
+
+    // 6. Refresh UI components
+    _wardrobeGridDirty = true;
+    if (typeof renderWardrobeGrid === 'function') {
+      renderWardrobeGrid();
+    }
+    if (typeof updateWardrobeCounts === 'function') {
+      updateWardrobeCounts();
+    }
+    if (typeof updateStylistWardrobeStats === 'function') {
+      updateStylistWardrobeStats();
+    }
+    if (typeof renderSerenGarments === 'function') {
+      renderSerenGarments();
+    }
+    if (typeof renderQuickPickerContent === 'function') {
+      renderQuickPickerContent();
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(`✓ Removed "${item.name}" from wardrobe`);
+    }
+
+    if (navigator.vibrate) {
+      try { navigator.vibrate(20); } catch (_) {}
+    }
+  }
+
+  function confirmDeleteCurrentWardrobeItem() {
+    if (!_wSelectedGarment) return;
+    deleteWardrobeItem(_wSelectedGarment.id, true);
   }
 
   function wardrobeStartDrag(e) {
@@ -1792,6 +2120,14 @@
     };
     const engineCat = catMap[item.category] || 'top';
 
+    if (!state.activeLook) {
+      state.activeLook = { top: 'Navy shirt', bottom: 'Beige chinos', shoes: 'White sneakers' };
+    }
+    if (engineCat === 'top') state.activeLook.top = item.name;
+    else if (engineCat === 'bottom') state.activeLook.bottom = item.name;
+    else if (engineCat === 'shoes') state.activeLook.shoes = item.name;
+    else if (engineCat === 'accessory') state.activeLook.accessory = item.name;
+
     const idMap = {
       'Navy shirt': 'navy_shirt',
       'White linen shirt': 'white_linen_shirt',
@@ -1831,17 +2167,34 @@
     const garmentId = idMap[item.name] || item.id || 'navy_shirt';
     const garmentColor = item.color !== undefined ? item.color : colorMap[item.name];
 
+    const isUploadedItem = !!(
+      item.isUserUploaded ||
+      (item.id && (item.id.startsWith('wardrobe_item_') || item.id.startsWith('custom_') || item.id.startsWith('ai_item_'))) ||
+      (typeof (item.photoFront || item.photo) === 'string' && ((item.photoFront || item.photo).startsWith('data:') || (item.photoFront || item.photo).includes('blob:')))
+    );
+
+    const dynamicPayload = {
+      id: garmentId,
+      name: item.name,
+      category: engineCat,
+      subcategory: item.structuredGarment?.subcategory || item.subCategory || item.subcategory || null,
+      fit: item.structuredGarment?.fit || item.fit || 'regular',
+      sleeveType: item.structuredGarment?.sleeve_type || item.sleeveType || null,
+      collarType: item.structuredGarment?.collar_type || item.collarType || null,
+      silhouette: item.structuredGarment?.silhouette || item.silhouette || null,
+      pattern: item.structuredGarment?.pattern || item.pattern || 'solid',
+      structuredGarment: item.structuredGarment || null,
+      photo: item.photoFront || item.photo,
+      photoFront: item.photoFront || item.photo,
+      photoBack: item.photoBack || null,
+      hdColor: item.hdColor || null,
+      color: garmentColor,
+      isUserUploaded: isUploadedItem,
+      patternSwatch: item.patternSwatch || null
+    };
+
     if (window.WoobiTryOn && typeof window.WoobiTryOn.registerDynamicGarment === 'function') {
-      window.WoobiTryOn.registerDynamicGarment({
-        id: garmentId,
-        name: item.name,
-        category: engineCat,
-        photo: item.photoFront || item.photo,
-        photoFront: item.photoFront || item.photo,
-        photoBack: item.photoBack || null,
-        hdColor: item.hdColor || null,
-        color: garmentColor
-      });
+      window.WoobiTryOn.registerDynamicGarment(dynamicPayload);
     }
 
     // Transfer seamlessly to Studio Screen if not already on it
@@ -1856,14 +2209,9 @@
     if (studio && typeof studio.equipGarment === 'function') {
       try {
         studio.equipGarment(engineCat, garmentId, {
+          ...dynamicPayload,
           item: item,
-          garment: item,
-          name: item.name,
-          photo: item.photoFront || item.photo,
-          photoFront: item.photoFront || item.photo,
-          photoBack: item.photoBack || null,
-          hdColor: item.hdColor || null,
-          color: garmentColor
+          garment: item
         });
         if (typeof studio.setCameraState === 'function') {
           studio.setCameraState(isPickerActive ? 'MANNEQUIN_FULL_BODY_FIT' : 'STUDIO_OVERVIEW');
@@ -1950,7 +2298,7 @@
     const userWardrobe = Array.isArray(state.wardrobe) ? state.wardrobe : [];
     const pool = [...userWardrobe, ...WARDROBE_ITEMS.filter(item => !userWardrobe.some(u => u.id === item.id))];
 
-    return pool.filter(item => {
+    const categoryFiltered = pool.filter(item => {
       const c = (item.category || '').toLowerCase().trim();
       if (categoryKey === 'tops') return c === 'tops' || c === 'top' || (typeof isShirt === 'function' && isShirt(item));
       if (categoryKey === 'bottoms') return c === 'bottoms' || c === 'bottom' || (typeof isPant === 'function' && isPant(item));
@@ -1958,6 +2306,29 @@
       if (categoryKey === 'accessories') return c === 'accessories' || c === 'accessory' || (typeof isAcc === 'function' && isAcc(item));
       return false;
     });
+
+    // Deduplicate and consolidate legacy dual-side split items (e.g. Shirt #1 + Shirt #2)
+    const seenIds = new Set();
+    const deduplicated = [];
+    let candidateDual = null;
+
+    for (const item of categoryFiltered) {
+      if (seenIds.has(item.id)) continue;
+      seenIds.add(item.id);
+
+      if (item.name === 'Shirt #2' && candidateDual) {
+        if (!candidateDual.photoBack) candidateDual.photoBack = item.photoFront || item.photo;
+        candidateDual.dualSide = true;
+        candidateDual.name = 'Navy Striped Shirt';
+        continue;
+      }
+      if (item.name === 'Shirt #1' || item.name === 'Shirt') {
+        candidateDual = item;
+      }
+      deduplicated.push(item);
+    }
+
+    return deduplicated;
   }
 
   function renderQuickPickerContent() {
@@ -2116,10 +2487,24 @@
 
     pickerCurrentZone = getZoneCategoryKey(zone);
 
-    // Frame the full mannequin from head to toe (face, tops, bottoms, shoes) above the card
+    // Frame the mannequin centered and elevated into the upper portion above the card
     const studio = window.Studio3D || window.studio3d;
     if (studio && typeof studio.setCameraState === 'function') {
       studio.setCameraState('MANNEQUIN_FULL_BODY_FIT');
+    }
+
+    // Hide floating bottom nav and top nav simultaneously so quick picker card sits down cleanly and mannequin has full focus
+    const bottomNav = document.getElementById('studioBottomNav');
+    if (bottomNav) {
+      bottomNav.classList.add('nav-hidden-for-picker');
+    }
+    const topNav = document.getElementById('streakTrioRow') || document.querySelector('.seren-header');
+    if (topNav) {
+      topNav.classList.add('nav-hidden-for-picker');
+    }
+    const controlsDock = document.getElementById('studioControlsDock');
+    if (controlsDock) {
+      controlsDock.classList.add('nav-hidden-for-picker');
     }
 
     // Default to the currently equipped item if one matches
@@ -2132,6 +2517,9 @@
     pickerHeroIndex = eqIdx !== -1 ? eqIdx : 0;
 
     renderQuickPickerContent();
+
+    const backdrop = document.getElementById('pickerDismissBackdrop');
+    if (backdrop) backdrop.classList.remove('hidden');
 
     card.classList.remove('hidden');
     requestAnimationFrame(() => {
@@ -2147,17 +2535,50 @@
     // Stop auto-swipe timer immediately
     stopPickerAutoSwipe();
 
+    const backdrop = document.getElementById('pickerDismissBackdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+
     const card = document.getElementById('mannequinQuickPickerCard');
     if (card) {
       card.classList.remove('visible');
       setTimeout(() => card.classList.add('hidden'), 220);
     }
 
-    // Smoothly restore overview camera framing
+    // Restore floating bottom nav and top nav simultaneously
+    const bottomNav = document.getElementById('studioBottomNav');
+    if (bottomNav) {
+      bottomNav.classList.remove('nav-hidden-for-picker');
+    }
+    const topNav = document.getElementById('streakTrioRow') || document.querySelector('.seren-header');
+    if (topNav) {
+      topNav.classList.remove('nav-hidden-for-picker');
+    }
+    const controlsDock = document.getElementById('studioControlsDock');
+    if (controlsDock) {
+      controlsDock.classList.remove('nav-hidden-for-picker');
+    }
+
+    // Smoothly restore overview camera framing (normal size and position with updated dresses)
     const studio = window.Studio3D || window.studio3d;
     if (studio && typeof studio.setCameraState === 'function') {
       studio.setCameraState('STUDIO_OVERVIEW');
     }
+  }
+
+  function handlePickerBackdropClick(event) {
+    if (event) {
+      const clientX = event.clientX;
+      const clientY = event.clientY;
+      const studio = window.Studio3D || window.studio3d;
+      if (studio && typeof studio.raycastMannequinZone === 'function') {
+        const hitZone = studio.raycastMannequinZone(clientX, clientY);
+        if (hitZone) {
+          openBodyPartWardrobeCard(hitZone);
+          return;
+        }
+      }
+    }
+    closeMannequinQuickPicker();
   }
 
   function filterWardrobeCategory(cat, btn) {
@@ -2200,6 +2621,15 @@
     if (!item) return;
     _wSelectedGarment = item;
     wardrobeEquipToMannequin(item);
+  }
+
+  function wardrobeEquipAndShowStudio(itemId) {
+    wardrobeEquipById(itemId);
+    _wardrobeGridDirty = true;
+    renderWardrobeGrid();
+    if (state.currentScreen !== 'today') {
+      goToScreen('today');
+    }
   }
 
   function updateWardrobeCounts() {
@@ -2252,12 +2682,12 @@
 }
 
   function openConditionModal(itemId) {
-    const item = WARDROBE_ITEMS.find(i => i.id === itemId);
+    const item = WARDROBE_ITEMS.find(i => i.id === itemId) || (state.wardrobe && state.wardrobe.find(i => i.id === itemId));
     if (!item) return;
 
     state.activeEditingItemId = itemId;
-    state.modalCondition = item.condition;
-    state.modalFit = item.fit;
+    state.modalCondition = item.condition || 'clean';
+    state.modalFit = item.fit || 'perfect';
 
     const modal = document.getElementById('itemConditionModal');
     const imgEl = document.getElementById('modalItemImg');
@@ -2266,11 +2696,11 @@
 
     if (imgEl) imgEl.src = item.photo;
     if (titleEl) titleEl.textContent = item.name;
-    if (catEl) catEl.textContent = `${item.category} · ${item.fit.toUpperCase()}`;
+    if (catEl) catEl.textContent = `${item.category} · ${(item.fit || 'perfect').toUpperCase()}`;
 
     // Update active pills
-    selectModalCondition(item.condition);
-    selectModalFit(item.fit);
+    selectModalCondition(item.condition || 'clean');
+    selectModalFit(item.fit || 'perfect');
 
     if (modal) modal.classList.remove('hidden');
   }
@@ -2279,6 +2709,19 @@
     const modal = document.getElementById('itemConditionModal');
     if (modal) modal.classList.add('hidden');
     state.activeEditingItemId = null;
+  }
+
+  function deleteCurrentModalGarment() {
+    const itemId = state.activeEditingItemId;
+    if (!itemId) return;
+    const item = WARDROBE_ITEMS.find(i => i.id === itemId) || (state.wardrobe && state.wardrobe.find(i => i.id === itemId));
+    if (!item) return;
+
+    const ok = window.confirm(`Permanently remove "${item.name}" from your wardrobe?`);
+    if (!ok) return;
+
+    closeConditionModal();
+    deleteWardrobeItem(itemId, false);
   }
 
   function selectModalCondition(cond) {
@@ -2322,6 +2765,690 @@
   }
 
   // =========================================================================
+  // COMMUNITY LOOKS & FIT-CHECK SOCIAL FEED ENGINE
+  // =========================================================================
+  const DEFAULT_COMMUNITY_POSTS = [
+    {
+      id: 'comm_1',
+      title: 'Parisian Sunday Oxford',
+      author: 'Camille Laurent',
+      handle: '@camille_mode',
+      avatar: 'assets/navy_shirt.jpg',
+      photo: 'assets/model_tryon_navy.jpg',
+      tags: '#Parisian #SmartCasual #NavyMinimal',
+      synergy: '98% Synergy',
+      likes: 142,
+      isLiked: false,
+      isSaved: false,
+      category: 'for_you',
+      topId: 'navy_shirt',
+      bottomId: 'beige_chinos',
+      shoesId: 'white_sneakers',
+      desc: 'Crisp tailored oxford shirt styled with soft pleat chinos. Effortless weekend silhouette.'
+    },
+    {
+      id: 'comm_2',
+      title: 'Tokyo Streetwear Tunic',
+      author: 'Kenji Sato',
+      handle: '@kenji_street',
+      avatar: 'assets/cream_kurta.jpg',
+      photo: 'assets/model_tryon_kurta.jpg',
+      tags: '#StreetAesthetic #EarthTones #Relaxed',
+      synergy: '95% Synergy',
+      likes: 215,
+      isLiked: false,
+      isSaved: false,
+      category: 'trending',
+      topId: 'cream_kurta',
+      bottomId: 'dark_denim',
+      shoesId: 'black_loafers',
+      desc: 'Warm cream linen silhouette layered with deep raw selvedge denim and chunky loafers.'
+    },
+    {
+      id: 'comm_3',
+      title: 'Old Money Summer Polo',
+      author: 'Julian Rossi',
+      handle: '@julian_style',
+      avatar: 'assets/terracotta_polo.jpg',
+      photo: 'assets/model_tryon_terracotta.jpg',
+      tags: '#OldMoney #RivieraVibe #WaffleKnit',
+      synergy: '96% Synergy',
+      likes: 320,
+      isLiked: false,
+      isSaved: false,
+      category: 'staff_picks',
+      topId: 'terracotta_polo',
+      bottomId: 'cream_trousers',
+      shoesId: 'white_sneakers',
+      desc: 'Waffle-knit terracotta polo paired with clean ecru trousers. Mediterranean aesthetic.'
+    },
+    {
+      id: 'comm_4',
+      title: 'Nordic Monochrome Linen',
+      author: 'Sérén Studio',
+      handle: '@seren_official',
+      avatar: 'assets/white_linen.jpg',
+      photo: 'assets/model_tryon_white.jpg',
+      tags: '#Monochrome #CleanFit #LinenVibe',
+      synergy: '99% Synergy',
+      likes: 450,
+      isLiked: false,
+      isSaved: false,
+      category: 'for_you',
+      topId: 'white_linen',
+      bottomId: 'grey_trousers',
+      shoesId: 'white_sneakers',
+      desc: 'Breathable pure white linen with tailored graphite trousers for hot summer styling.'
+    },
+    {
+      id: 'comm_5',
+      title: 'Subtle Pleats & Indigo',
+      author: 'Elena Moreau',
+      handle: '@elena_m',
+      avatar: 'assets/indigo_kurti.jpg',
+      photo: 'assets/model_tryon_indigo.jpg',
+      tags: '#Indigo #PleatedSkirt #ModernArtisan',
+      synergy: '94% Synergy',
+      likes: 188,
+      isLiked: false,
+      isSaved: false,
+      category: 'latest',
+      topId: 'indigo_kurti',
+      bottomId: 'dark_skirt',
+      shoesId: 'black_loafers',
+      desc: 'Structured indigo silhouette over A-line pleated dark skirt with sleek footwear.'
+    }
+  ];
+
+  let _communityPosts = null;
+
+  function getCommunityPosts() {
+    if (_communityPosts) return _communityPosts;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const stored = localStorage.getItem('woobi_community_posts_v1');
+        if (stored) {
+          _communityPosts = JSON.parse(stored);
+          return _communityPosts;
+        }
+      }
+    } catch (e) {
+      console.warn('Error loading community posts from localStorage:', e);
+    }
+    _communityPosts = [...DEFAULT_COMMUNITY_POSTS];
+    return _communityPosts;
+  }
+
+  function saveCommunityPosts(posts) {
+    _communityPosts = posts;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem('woobi_community_posts_v1', JSON.stringify(posts));
+      }
+    } catch (e) {
+      console.warn('Error saving community posts:', e);
+    }
+  }
+
+  function renderCommunityFeed(filterTab = 'for_you') {
+    const grid = document.getElementById('communityFeedGrid');
+    if (!grid) return;
+
+    state.communityActiveTab = filterTab;
+    const allPosts = getCommunityPosts();
+
+    let filtered = allPosts;
+    if (filterTab === 'trending') {
+      filtered = [...allPosts].sort((a, b) => b.likes - a.likes);
+    } else if (filterTab === 'latest') {
+      filtered = [...allPosts];
+    } else if (filterTab === 'staff_picks') {
+      filtered = allPosts.filter(p => p.category === 'staff_picks' || p.likes > 200);
+    }
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px 16px; color: #71717A;">
+          <p style="font-size: 1.1rem; margin-bottom: 6px;">✨ Be the first to share a look!</p>
+          <p style="font-size: 0.8rem;">Tap "+ Share Fit" above to publish your active mannequin styling.</p>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(post => {
+      const isLiked = post.isLiked;
+      const isSaved = post.isSaved;
+
+      return `
+        <div class="community-post-card" id="post-${post.id}">
+          <div class="community-post-img-wrap">
+            <img src="${post.photo}" alt="${post.title}" onerror="this.src='assets/navy_shirt.jpg'">
+            <div class="community-synergy-pill">${post.synergy || '96% Synergy'}</div>
+          </div>
+          <div class="community-post-body">
+            <div class="community-creator-row">
+              <img class="community-avatar-thumb" src="${post.avatar}" alt="${post.author}" onerror="this.src='assets/navy_shirt.jpg'">
+              <div>
+                <span class="community-creator-name">${post.author}</span>
+              </div>
+            </div>
+            <h4 class="community-post-title">${post.title}</h4>
+            <div class="community-post-tags">${post.tags}</div>
+            <div class="community-post-actions">
+              <button type="button" class="community-action-btn ${isLiked ? 'liked' : ''}" onclick="app.likeCommunityPost('${post.id}')" title="Like Fit">
+                <span>${isLiked ? '❤️' : '🤍'}</span>
+                <span>${post.likes}</span>
+              </button>
+              <button type="button" class="community-action-btn" onclick="app.saveCommunityPost('${post.id}')" title="Save Look">
+                <span>${isSaved ? '🔖' : '🏷️'}</span>
+              </button>
+              <button type="button" class="community-tryon-pill-btn" onclick="app.tryOnSpecificOutfit('${post.topId || ''}', '${post.bottomId || ''}', '${post.shoesId || ''}')">
+                Try On
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function filterCommunityTab(tab, btn) {
+    const tabsContainer = document.getElementById('communityTabs');
+    if (tabsContainer) {
+      tabsContainer.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    }
+    if (btn) btn.classList.add('active');
+    renderCommunityFeed(tab);
+  }
+
+  function likeCommunityPost(postId) {
+    const posts = getCommunityPosts();
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+
+    post.isLiked = !post.isLiked;
+    post.likes += post.isLiked ? 1 : -1;
+    saveCommunityPosts(posts);
+
+    renderCommunityFeed(state.communityActiveTab || 'for_you');
+    showToast(post.isLiked ? `❤️ Liked "${post.title}"` : `Unliked "${post.title}"`);
+  }
+
+  function saveCommunityPost(postId) {
+    const posts = getCommunityPosts();
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+
+    post.isSaved = !post.isSaved;
+    saveCommunityPosts(posts);
+
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const saved = JSON.parse(localStorage.getItem('woobi_saved_looks') || '[]');
+        if (post.isSaved) {
+          if (!saved.some(s => s.id === post.id)) {
+            saved.push({
+              id: post.id,
+              name: post.title,
+              tags: post.tags,
+              date: new Date().toISOString(),
+              topId: post.topId,
+              bottomId: post.bottomId,
+              shoesId: post.shoesId,
+              photo: post.photo
+            });
+          }
+        } else {
+          const idx = saved.findIndex(s => s.id === post.id);
+          if (idx !== -1) saved.splice(idx, 1);
+        }
+        localStorage.setItem('woobi_saved_looks', JSON.stringify(saved));
+      }
+    } catch (e) {
+      console.warn('Error saving look to user lookbook:', e);
+    }
+
+    renderCommunityFeed(state.communityActiveTab || 'for_you');
+    showToast(post.isSaved ? `🔖 Saved "${post.title}" to your Lookbook!` : `Removed from Lookbook`);
+  }
+
+  function openShareFitModal() {
+    const modal = document.getElementById('shareFitCheckModal');
+    if (!modal) return;
+
+    const previewImg = document.getElementById('shareFitPreviewImg');
+    const outfitName = document.getElementById('shareFitOutfitName');
+    const outfitPieces = document.getElementById('shareFitOutfitPieces');
+
+    const topItem = WARDROBE_ITEMS.find(i => isShirt(i) || i.category === 'Tops');
+    const botItem = WARDROBE_ITEMS.find(i => isPant(i) || i.category === 'Bottoms');
+
+    if (previewImg && topItem) previewImg.src = topItem.photo || 'assets/model_tryon_navy.jpg';
+    if (outfitName) outfitName.textContent = state.activeLook?.name || 'Studio Daily Styling';
+    if (outfitPieces) {
+      outfitPieces.textContent = `${topItem?.name || 'Oxford Top'} + ${botItem?.name || 'Tailored Pant'}`;
+    }
+
+    modal.classList.remove('hidden');
+  }
+
+  function closeShareFitModal() {
+    const modal = document.getElementById('shareFitCheckModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function submitCommunityPost() {
+    const titleInput = document.getElementById('shareFitTitle');
+    const tagsInput = document.getElementById('shareFitTags');
+
+    const title = (titleInput && titleInput.value.trim()) || 'Custom Studio Fit';
+    const tags = (tagsInput && tagsInput.value.trim()) || '#CleanAesthetic #WoobiFit #DailyStyle';
+
+    const topItem = WARDROBE_ITEMS.find(i => isShirt(i) || i.category === 'Tops');
+    const botItem = WARDROBE_ITEMS.find(i => isPant(i) || i.category === 'Bottoms');
+    const shoeItem = WARDROBE_ITEMS.find(i => isShoe(i) || i.category === 'Shoes');
+
+    const newPost = {
+      id: 'user_post_' + Date.now(),
+      title: title,
+      author: (state.userProfile && state.userProfile.name) || 'You',
+      handle: '@you',
+      avatar: (topItem && topItem.photo) || 'assets/navy_shirt.jpg',
+      photo: (topItem && topItem.photo) || 'assets/model_tryon_navy.jpg',
+      tags: tags,
+      synergy: '99% Perfect Synergy',
+      likes: 1,
+      isLiked: true,
+      isSaved: false,
+      category: 'latest',
+      topId: topItem?.id || 'navy_shirt',
+      bottomId: botItem?.id || 'beige_chinos',
+      shoesId: shoeItem?.id || 'white_sneakers',
+      desc: `Curated fit check featuring ${topItem?.name || 'Navy Shirt'} and ${botItem?.name || 'Chinos'}.`,
+      timestamp: 'Just now'
+    };
+
+    const posts = getCommunityPosts();
+    posts.unshift(newPost);
+    saveCommunityPosts(posts);
+
+    closeShareFitModal();
+    if (titleInput) titleInput.value = '';
+    if (tagsInput) tagsInput.value = '';
+
+    renderCommunityFeed('latest');
+    showToast('🚀 Fit-Check posted to Woobi Community!');
+  }
+
+  // =========================================================================
+  // FASHION CATEGORIES & TAXONOMY EXPLORATION ENGINE
+  // =========================================================================
+  const EXPLORE_TAXONOMY = {
+    tops: [
+      { id: 'all', label: 'All Tops' },
+      { id: 'oxford_shirts', label: 'Oxford Shirts' },
+      { id: 'linen_shirts', label: 'Linen Shirts' },
+      { id: 'polos', label: 'Knitted Polos' },
+      { id: 'oversized_tees', label: 'Oversized Tees' },
+      { id: 'hoodies', label: 'Hoodies & Sweaters' },
+      { id: 'blazers', label: 'Tailored Blazers' }
+    ],
+    bottoms: [
+      { id: 'all', label: 'All Bottoms' },
+      { id: 'tailored_chinos', label: 'Pleated Chinos' },
+      { id: 'straight_jeans', label: 'Straight Denim' },
+      { id: 'pleated_skirts', label: 'Pleated Skirts' },
+      { id: 'cargo_pants', label: 'Utility Cargos' },
+      { id: 'baggy_denim', label: 'Relaxed Denim' }
+    ],
+    shoes: [
+      { id: 'all', label: 'All Footwear' },
+      { id: 'minimal_sneakers', label: 'Court Sneakers' },
+      { id: 'leather_loafers', label: 'Penny Loafers' },
+      { id: 'chelsea_boots', label: 'Chelsea Boots' },
+      { id: 'sandals', label: 'Leather Slides' }
+    ],
+    accessories: [
+      { id: 'all', label: 'All Accessories' },
+      { id: 'watches', label: 'Timepieces' },
+      { id: 'leather_belts', label: 'Leather Belts' },
+      { id: 'sunglasses', label: 'Sunglasses' },
+      { id: 'tote_bags', label: 'Canvas Totes' }
+    ]
+  };
+
+  const EXPLORE_CATALOG = [
+    {
+      id: 'exp_top_1',
+      name: 'Italian Oxford Button-Down',
+      category: 'tops',
+      subcategory: 'oxford_shirts',
+      color: 'Midnight Navy',
+      fit: 'Tailored Fit',
+      material: '100% Pima Cotton',
+      style: 'Smart Casual',
+      photo: 'assets/navy_shirt.jpg',
+      tryOnTop: 'navy_shirt'
+    },
+    {
+      id: 'exp_top_2',
+      name: 'Normandy Pure Flax Linen',
+      category: 'tops',
+      subcategory: 'linen_shirts',
+      color: 'Optic White',
+      fit: 'Relaxed Fit',
+      material: '100% French Linen',
+      style: 'Minimalist',
+      photo: 'assets/white_linen.jpg',
+      tryOnTop: 'white_linen'
+    },
+    {
+      id: 'exp_top_3',
+      name: 'Terracotta Waffle Knit Polo',
+      category: 'tops',
+      subcategory: 'polos',
+      color: 'Earthy Terracotta',
+      fit: 'Resort Fit',
+      material: 'Waffle-Weave Cotton',
+      style: 'Old Money',
+      photo: 'assets/terracotta_polo.jpg',
+      tryOnTop: 'terracotta_polo'
+    },
+    {
+      id: 'exp_top_4',
+      name: 'Artisanal Slub Short Kurta',
+      category: 'tops',
+      subcategory: 'linen_shirts',
+      color: 'Cream Oatmeal',
+      fit: 'Boxy Silhouette',
+      material: 'Raw Slub Cotton',
+      style: 'Contemporary',
+      photo: 'assets/cream_kurta.jpg',
+      tryOnTop: 'cream_kurta'
+    },
+    {
+      id: 'exp_top_5',
+      name: 'Deep Handloom Indigo Tunic',
+      category: 'tops',
+      subcategory: 'oxford_shirts',
+      color: 'Deep Indigo',
+      fit: 'Structured',
+      material: 'Organic Indigo Dye',
+      style: 'Artisan',
+      photo: 'assets/indigo_kurti.jpg',
+      tryOnTop: 'indigo_kurti'
+    },
+    {
+      id: 'exp_top_6',
+      name: 'Burgundy Everyday Poplin',
+      category: 'tops',
+      subcategory: 'oxford_shirts',
+      color: 'Rich Maroon',
+      fit: 'Modern Slim',
+      material: 'Crisp Poplin',
+      style: 'Everyday',
+      photo: 'assets/maroon_top.jpg',
+      tryOnTop: 'maroon_top'
+    },
+    {
+      id: 'exp_bot_1',
+      name: 'Single-Pleat Tailored Chinos',
+      category: 'bottoms',
+      subcategory: 'tailored_chinos',
+      color: 'Warm Beige',
+      fit: 'Tapered Ankle',
+      material: 'Stretch Twill Blend',
+      style: 'Smart Casual',
+      photo: 'assets/beige_chinos.jpg',
+      tryOnBottom: 'beige_chinos'
+    },
+    {
+      id: 'exp_bot_2',
+      name: '13.5oz Raw Selvedge Denim',
+      category: 'bottoms',
+      subcategory: 'straight_jeans',
+      color: 'Raw Dark Indigo',
+      fit: 'Classic Straight',
+      material: 'Japanese Shuttle-Loom Denim',
+      style: 'Heritage',
+      photo: 'assets/dark_denim.jpg',
+      tryOnBottom: 'dark_denim'
+    },
+    {
+      id: 'exp_bot_3',
+      name: 'High-Waist Pleated Midi Skirt',
+      category: 'bottoms',
+      subcategory: 'pleated_skirts',
+      color: 'Obsidian Black',
+      fit: 'A-Line Flowing',
+      material: 'Fine Wool Twill',
+      style: 'Contemporary Minimal',
+      photo: 'assets/dark_skirt.jpg',
+      tryOnBottom: 'dark_skirt'
+    },
+    {
+      id: 'exp_bot_4',
+      name: 'Graphite Formal Wool Trousers',
+      category: 'bottoms',
+      subcategory: 'tailored_chinos',
+      color: 'Heather Charcoal',
+      fit: 'Tailored Straight',
+      material: 'Tropical Wool',
+      style: 'Executive',
+      photo: 'assets/grey_trousers.jpg',
+      tryOnBottom: 'grey_trousers'
+    },
+    {
+      id: 'exp_bot_5',
+      name: 'Relaxed Ecru Pleated Slacks',
+      category: 'bottoms',
+      subcategory: 'tailored_chinos',
+      color: 'Off-White Ecru',
+      fit: 'Relaxed Drape',
+      material: 'Cotton Linen Blend',
+      style: 'Resort',
+      photo: 'assets/cream_trousers.jpg',
+      tryOnBottom: 'cream_trousers'
+    },
+    {
+      id: 'exp_shoe_1',
+      name: 'Minimal Italian Calfskin Sneaker',
+      category: 'shoes',
+      subcategory: 'minimal_sneakers',
+      color: 'Chalk White',
+      fit: 'Low-Top Tennis',
+      material: 'Full-Grain Italian Calfskin',
+      style: 'Clean Luxe',
+      photo: 'assets/white_sneakers.jpg',
+      tryOnShoes: 'white_sneakers'
+    },
+    {
+      id: 'exp_shoe_2',
+      name: 'Burnished Penny Loafer',
+      category: 'shoes',
+      subcategory: 'leather_loafers',
+      color: 'Onyx Black',
+      fit: 'Classic Moccasin',
+      material: 'Hand-Polished Box Calf',
+      style: 'Timeless',
+      photo: 'assets/black_loafers.jpg',
+      tryOnShoes: 'black_loafers'
+    },
+    {
+      id: 'exp_acc_1',
+      name: 'Brushed Steel Minimal Watch',
+      category: 'accessories',
+      subcategory: 'watches',
+      color: 'Silver Brushed',
+      fit: '38mm Case',
+      material: 'Sapphire Crystal & 316L Steel',
+      style: 'Refined',
+      photo: 'assets/terracotta_polo.jpg',
+      tryOnAccessory: 'silver_watch'
+    },
+    {
+      id: 'exp_acc_2',
+      name: 'Full-Grain Stitchless Belt',
+      category: 'accessories',
+      subcategory: 'leather_belts',
+      color: 'Espresso Brown',
+      fit: '32mm Dress Width',
+      material: 'Vegetable-Tanned Bridle Leather',
+      style: 'Essential',
+      photo: 'assets/navy_shirt.jpg',
+      tryOnAccessory: 'leather_belt'
+    }
+  ];
+
+  function switchExploreCat(cat = 'tops', btn) {
+    state.exploreActiveCategory = cat;
+    const catTabs = document.getElementById('exploreCatTabs');
+    if (catTabs) {
+      catTabs.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    }
+    if (btn) btn.classList.add('active');
+
+    renderExploreSubcats(cat);
+    renderExploreGrid(cat, 'all', '');
+  }
+
+  function renderExploreSubcats(cat) {
+    const container = document.getElementById('exploreSubcatChips');
+    if (!container) return;
+
+    const subcats = EXPLORE_TAXONOMY[cat] || EXPLORE_TAXONOMY.tops;
+    state.exploreActiveSubcat = 'all';
+
+    container.innerHTML = subcats.map(sub => `
+      <button class="explore-subcat-chip ${sub.id === 'all' ? 'active' : ''}" onclick="app.selectExploreSubcat('${sub.id}', this)">
+        ${sub.label}
+      </button>
+    `).join('');
+  }
+
+  function selectExploreSubcat(subcatId, btn) {
+    state.exploreActiveSubcat = subcatId;
+    const container = document.getElementById('exploreSubcatChips');
+    if (container) {
+      container.querySelectorAll('.explore-subcat-chip').forEach(c => c.classList.remove('active'));
+    }
+    if (btn) btn.classList.add('active');
+
+    const searchInput = document.getElementById('exploreSearchInput');
+    const query = searchInput ? searchInput.value : '';
+    renderExploreGrid(state.exploreActiveCategory || 'tops', subcatId, query);
+  }
+
+  function onExploreSearch(query) {
+    renderExploreGrid(state.exploreActiveCategory || 'tops', state.exploreActiveSubcat || 'all', query);
+  }
+
+  function renderExploreGrid(cat = 'tops', subcat = 'all', query = '') {
+    const grid = document.getElementById('exploreCatalogGrid');
+    if (!grid) return;
+
+    const q = (query || '').toLowerCase().trim();
+    let items = EXPLORE_CATALOG.filter(item => {
+      const matchCat = item.category === cat;
+      const matchSub = subcat === 'all' || item.subcategory === subcat;
+      const matchQuery = !q || (
+        item.name.toLowerCase().includes(q) ||
+        item.color.toLowerCase().includes(q) ||
+        item.material.toLowerCase().includes(q) ||
+        item.style.toLowerCase().includes(q)
+      );
+      return matchCat && matchSub && matchQuery;
+    });
+
+    if (items.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px 16px; color: #71717A;">
+          <p style="font-size: 1.1rem; margin-bottom: 4px;">🔍 No matching items found</p>
+          <p style="font-size: 0.8rem;">Try searching for other fabrics, colors, or subcategories.</p>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = items.map(item => {
+      const alreadyInWardrobe = WARDROBE_ITEMS.some(w => w.name.toLowerCase() === item.name.toLowerCase());
+
+      return `
+        <div class="explore-card">
+          <div class="explore-card-img-wrap">
+            <img src="${item.photo}" alt="${item.name}" onerror="this.src='assets/navy_shirt.jpg'">
+            ${alreadyInWardrobe ? '<span class="explore-badge-wardrobe">In Wardrobe</span>' : ''}
+          </div>
+          <div class="explore-card-body">
+            <h4 class="explore-card-title">${item.name}</h4>
+            <span class="explore-card-sub">${item.color} · ${item.material}</span>
+            <span style="font-size: 0.68rem; color: #3F4E40; font-weight: 600;">${item.fit}</span>
+            <button type="button" class="explore-card-tryon-btn" onclick="app.tryOnExploreItem('${item.id}')">
+              <span>✨</span> Try On in 3D
+            </button>
+            <button type="button" style="margin-top: 4px; width: 100%; border: 1px solid #D4D4D8; background: #FFFFFF; color: #27272A; font-size: 0.70rem; font-weight: 600; padding: 5px; border-radius: 6px; cursor: pointer;" onclick="app.addExploreItemToWardrobe('${item.id}')">
+              ${alreadyInWardrobe ? '✓ Saved in Wardrobe' : '+ Add to Wardrobe'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function tryOnExploreItem(itemId) {
+    const item = EXPLORE_CATALOG.find(i => i.id === itemId);
+    if (!item) return;
+
+    if (item.tryOnTop) {
+      tryOnSpecificOutfit(item.tryOnTop, null, null);
+    } else if (item.tryOnBottom) {
+      tryOnSpecificOutfit(null, item.tryOnBottom, null);
+    } else if (item.tryOnShoes) {
+      tryOnSpecificOutfit(null, null, item.tryOnShoes);
+    } else {
+      goToScreen('today');
+    }
+    showToast(`✨ Equipping "${item.name}" in 3D Studio...`);
+  }
+
+  function addExploreItemToWardrobe(itemId) {
+    const item = EXPLORE_CATALOG.find(i => i.id === itemId);
+    if (!item) return;
+
+    const exists = WARDROBE_ITEMS.some(w => w.name.toLowerCase() === item.name.toLowerCase());
+    if (exists) {
+      showToast(`"${item.name}" is already in your wardrobe!`);
+      return;
+    }
+
+    const catMapping = {
+      tops: 'Tops',
+      bottoms: 'Bottoms',
+      shoes: 'Shoes',
+      accessories: 'Accessories'
+    };
+
+    const newGarment = {
+      id: 'wardrobe_' + item.id,
+      name: item.name,
+      category: catMapping[item.category] || 'Tops',
+      fit: item.fit?.toLowerCase().includes('relaxed') ? 'loose' : 'perfect',
+      condition: 'clean',
+      photo: item.photo,
+      color: item.color,
+      fabric: item.material,
+      style: item.style
+    };
+
+    WARDROBE_ITEMS.unshift(newGarment);
+    persistWardrobe();
+    updateWardrobeCounts();
+    renderExploreGrid(state.exploreActiveCategory || 'tops', state.exploreActiveSubcat || 'all', '');
+    showToast(`🎉 Added "${item.name}" to your Wardrobe!`);
+  }
+
+  // =========================================================================
   // 7. SWAP AN ITEM INTERACTION
   // =========================================================================
   function renderSwapGrid(slot = state.activeSwapSlot || 'footwear') {
@@ -2354,7 +3481,7 @@
           <span class="empty-icon" style="font-size: 2rem;">${isTop ? '👕' : (isBot ? '👖' : (isAcc ? '⌚' : '👟'))}</span>
           <h3 style="font-size: 0.95rem; margin: 8px 0 4px;">No items found</h3>
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Add more garments to your wardrobe to swap.</p>
-          <button class="btn-olive-primary" style="font-size: 0.8rem; padding: 6px 14px; width: auto;" onclick="app.goToScreen('add-wardrobe')">
+          <button class="btn-olive-primary" style="font-size: 0.8rem; padding: 6px 14px; width: auto;" onclick="app.openClothingCaptureMenu()">
             + Add garment
           </button>
         </div>
@@ -2591,8 +3718,53 @@
 
   function toggleStyleChoice(cardEl) {
     cardEl.classList.toggle('selected');
-    const check = cardEl.querySelector('.style-choice-checkbox');
+    const check = cardEl.querySelector('.choice-checkbox') || cardEl.querySelector('.style-choice-checkbox');
     if (check) check.classList.toggle('checked');
+  }
+
+  function handleCreateAccount() {
+    const nameInput = document.querySelector('#screen-create-account input[type="text"]');
+    const emailInput = document.querySelector('#screen-create-account input[type="email"]');
+    const name = nameInput ? nameInput.value.trim() : 'Alex Taylor';
+    const email = emailInput ? emailInput.value.trim() : 'alex.taylor@email.com';
+
+    state.userProfile = Object.assign(state.userProfile || {}, {
+      name,
+      email,
+      isAuthenticated: true,
+      registeredAt: new Date().toISOString()
+    });
+
+    try {
+      localStorage.setItem('woobi_user_profile', JSON.stringify(state.userProfile));
+      localStorage.setItem('woobi_auth_token', `tok_${Date.now()}`);
+    } catch (_) {}
+
+    showToast(`✓ Welcome to Woobi, ${name}! Let's personalize your style.`);
+    goToScreen('style-pref');
+  }
+
+  function saveStylePreferencesAndContinue() {
+    const selectedCards = document.querySelectorAll('#screen-style-pref .style-card.selected');
+    const selectedStyles = Array.from(selectedCards).map(c => {
+      const lbl = c.querySelector('.style-name-label');
+      return lbl ? lbl.textContent.trim() : '';
+    }).filter(Boolean);
+
+    const activeOccasions = Array.from(document.querySelectorAll('#prefOccasionRow .pill-chip.active')).map(c => c.textContent.replace('✓', '').trim());
+
+    if (!state.userProfile) state.userProfile = {};
+    state.userProfile.stylePreferences = {
+      styles: selectedStyles.length > 0 ? selectedStyles : ['Casual', 'Minimal'],
+      occasions: activeOccasions.length > 0 ? activeOccasions : ['Everyday', 'Office']
+    };
+
+    try {
+      localStorage.setItem('woobi_user_style_pref', JSON.stringify(state.userProfile.stylePreferences));
+    } catch (_) {}
+
+    showToast(`✨ Style profile saved! Personalizing your AI wardrobe...`);
+    goToScreen('add-wardrobe');
   }
 
   function simulateUpload() {
@@ -4174,13 +5346,251 @@
           </div>` : ''}
         </div>
 
-        <!-- Action Section: Large TRY ON Button -->
+        <!-- Action Section: Try On, Like, Save, Custom Builder -->
         <button type="button" class="rec-tryon-action-btn" id="recTryOnBtn" onclick="app.tryOnRecommendedOutfit()" aria-label="Try On Outfit in 3D Studio">
           <span class="rec-tryon-btn-glow"></span>
           <span class="rec-tryon-btn-icon">✨</span>
-          <span class="rec-tryon-btn-label">TRY ON</span>
+          <span class="rec-tryon-btn-label">TRY ON IN 3D STUDIO</span>
           <span class="rec-tryon-btn-arrow">→</span>
         </button>
+
+        <div class="rec-action-row">
+          <button type="button" class="rec-action-btn-secondary" id="recLikeBtn_today" onclick="app.likeRecommendedOutfit('today')">
+            <span>❤️</span> Like Look
+          </button>
+          <button type="button" class="rec-action-btn-secondary" onclick="app.saveRecommendedOutfit('today')">
+            <span>🔖</span> Save Lookbook
+          </button>
+          <button type="button" class="rec-action-btn-secondary" onclick="app.openCustomBuilderWithOutfit('${top.id}', '${bottom.id}', '${shoes ? shoes.id : ''}')">
+            <span>🛠️</span> Customize
+          </button>
+        </div>
+      </div>
+
+      <!-- RECOMMENDATION V2 DISCOVERY FEED -->
+      <div class="rec-discovery-v2-container">
+        ${renderRecommendationDiscoverySectionsHtml()}
+      </div>
+    `;
+  }
+
+  function renderRecommendationDiscoverySectionsHtml() {
+    const userWardrobe = Array.isArray(state.wardrobe) ? state.wardrobe : [];
+    const pool = [...userWardrobe, ...WARDROBE_ITEMS.filter(item => !userWardrobe.some(u => u.id === item.id))];
+
+    // Pick a featured top for "Complete the Outfit"
+    const featuredTop = pool.find(i => isShirt(i)) || { id: 'navy_shirt', name: 'Navy shirt', photo: 'assets/navy_shirt.jpg' };
+    const bottoms = pool.filter(i => isPant(i));
+    const altBottom1 = bottoms[0] || { id: 'taupe_wide', name: 'Taupe wide chinos', photo: 'assets/beige_chinos.jpg' };
+    const altBottom2 = bottoms[1] || { id: 'dark_denim', name: 'Dark denim jeans', photo: 'assets/beige_chinos.jpg' };
+
+    return `
+      <!-- Section 1: Based on Your Style -->
+      <div class="rec-v2-section">
+        <div class="rec-v2-section-header">
+          <div>
+            <h3 class="rec-v2-title">🎯 Based on Your Style</h3>
+            <p class="rec-v2-subtitle">Tailored to your aesthetic & fit profile</p>
+          </div>
+          <span class="rec-v2-badge">Style Match</span>
+        </div>
+        <div class="rec-v2-cards-scroll">
+          <div class="rec-v2-card">
+            <div class="rec-v2-card-preview">
+              <img class="split-slot" src="assets/navy_shirt.jpg" alt="Navy Shirt" onerror="this.src='assets/navy_shirt.jpg'" />
+              <img class="split-slot" src="assets/beige_chinos.jpg" alt="Beige Chinos" onerror="this.src='assets/navy_shirt.jpg'" />
+              <span class="rec-v2-card-score">98% Fit</span>
+            </div>
+            <div class="rec-v2-card-body">
+              <h4 class="rec-v2-card-title">Smart Casual Minimal</h4>
+              <p class="rec-v2-card-desc">Tonal navy oxford shirt paired with tailored cream chinos for refined daily poise.</p>
+              <div class="rec-v2-card-tags">
+                <span class="rec-v2-tag">#SmartCasual</span>
+                <span class="rec-v2-tag">#OfficeReady</span>
+              </div>
+              <div class="rec-v2-card-actions">
+                <button type="button" class="rec-v2-card-btn primary" onclick="app.tryOnSpecificOutfit('navy_shirt', 'taupe_wide', 'sneakers')">
+                  ✨ Try On
+                </button>
+                <button type="button" class="rec-v2-card-btn secondary" onclick="app.likeRecommendedOutfit('style_1')">
+                  ❤️ Like
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rec-v2-card">
+            <div class="rec-v2-card-preview">
+              <img class="split-slot" src="assets/model_tryon_navy.jpg" alt="Oxford Shirt" onerror="this.src='assets/navy_shirt.jpg'" />
+              <img class="split-slot" src="assets/beige_chinos.jpg" alt="Chinos" onerror="this.src='assets/navy_shirt.jpg'" />
+              <span class="rec-v2-card-score">95% Fit</span>
+            </div>
+            <div class="rec-v2-card-body">
+              <h4 class="rec-v2-card-title">Clean Striped Tailoring</h4>
+              <p class="rec-v2-card-desc">Subtle micro-stripe pattern with pleated relaxed trousers for modern structure.</p>
+              <div class="rec-v2-card-tags">
+                <span class="rec-v2-tag">#CleanAesthetic</span>
+                <span class="rec-v2-tag">#Tailored</span>
+              </div>
+              <div class="rec-v2-card-actions">
+                <button type="button" class="rec-v2-card-btn primary" onclick="app.tryOnSpecificOutfit('${featuredTop.id}', 'taupe_wide', 'sneakers')">
+                  ✨ Try On
+                </button>
+                <button type="button" class="rec-v2-card-btn secondary" onclick="app.likeRecommendedOutfit('style_2')">
+                  ❤️ Like
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Complete the Outfit -->
+      <div class="rec-v2-section">
+        <div class="rec-v2-section-header">
+          <div>
+            <h3 class="rec-v2-title">🧩 Complete the Outfit</h3>
+            <p class="rec-v2-subtitle">Built around your "${featuredTop.name}"</p>
+          </div>
+          <span class="rec-v2-badge">Wardrobe Synergy</span>
+        </div>
+        <div class="rec-v2-cards-scroll">
+          <div class="rec-v2-card">
+            <div class="rec-v2-card-preview">
+              <img class="split-slot" src="${featuredTop.photo || 'assets/navy_shirt.jpg'}" alt="${featuredTop.name}" onerror="this.src='assets/navy_shirt.jpg'" />
+              <img class="split-slot" src="${altBottom1.photo || 'assets/beige_chinos.jpg'}" alt="${altBottom1.name}" onerror="this.src='assets/navy_shirt.jpg'" />
+              <span class="rec-v2-card-score">96% Synergy</span>
+            </div>
+            <div class="rec-v2-card-body">
+              <h4 class="rec-v2-card-title">Relaxed Day Out</h4>
+              <p class="rec-v2-card-desc">Complements ${featuredTop.name} with ${altBottom1.name} and white leather sneakers.</p>
+              <div class="rec-v2-card-actions">
+                <button type="button" class="rec-v2-card-btn primary" onclick="app.tryOnSpecificOutfit('${featuredTop.id}', '${altBottom1.id}', 'sneakers')">
+                  ✨ Try On
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rec-v2-card">
+            <div class="rec-v2-card-preview">
+              <img class="split-slot" src="${featuredTop.photo || 'assets/navy_shirt.jpg'}" alt="${featuredTop.name}" onerror="this.src='assets/navy_shirt.jpg'" />
+              <img class="split-slot" src="${altBottom2.photo || 'assets/beige_chinos.jpg'}" alt="${altBottom2.name}" onerror="this.src='assets/navy_shirt.jpg'" />
+              <span class="rec-v2-card-score">93% Synergy</span>
+            </div>
+            <div class="rec-v2-card-body">
+              <h4 class="rec-v2-card-title">Evening Casual</h4>
+              <p class="rec-v2-card-desc">Elevates ${featuredTop.name} with ${altBottom2.name} for an effortless night vibe.</p>
+              <div class="rec-v2-card-actions">
+                <button type="button" class="rec-v2-card-btn primary" onclick="app.tryOnSpecificOutfit('${featuredTop.id}', '${altBottom2.id}', 'sneakers')">
+                  ✨ Try On
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Trending Styles & Editorial Inspiration -->
+      <div class="rec-v2-section">
+        <div class="rec-v2-section-header">
+          <div>
+            <h3 class="rec-v2-title">🔥 Trending Styles</h3>
+            <p class="rec-v2-subtitle">Curated editorial aesthetics for today</p>
+          </div>
+          <span class="rec-v2-badge">Trending</span>
+        </div>
+        <div class="rec-v2-cards-scroll">
+          <div class="rec-v2-card">
+            <div class="rec-v2-card-preview">
+              <img class="split-slot" src="assets/navy_shirt.jpg" alt="Linen Top" onerror="this.src='assets/navy_shirt.jpg'" />
+              <img class="split-slot" src="assets/beige_chinos.jpg" alt="Pleated Trousers" onerror="this.src='assets/navy_shirt.jpg'" />
+              <span class="rec-v2-card-score">Hot 🔥</span>
+            </div>
+            <div class="rec-v2-card-body">
+              <h4 class="rec-v2-card-title">Quiet Luxury Monochrome</h4>
+              <p class="rec-v2-card-desc">Understated premium tailoring with organic textured drape and neutral accents.</p>
+              <div class="rec-v2-card-actions">
+                <button type="button" class="rec-v2-card-btn primary" onclick="app.tryOnSpecificOutfit('navy_shirt', 'taupe_wide', 'sneakers')">
+                  ✨ Try On
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rec-v2-card">
+            <div class="rec-v2-card-preview">
+              <img class="split-slot" src="assets/model_tryon_navy.jpg" alt="Relaxed Fit" onerror="this.src='assets/navy_shirt.jpg'" />
+              <img class="split-slot" src="assets/beige_chinos.jpg" alt="Chinos" onerror="this.src='assets/navy_shirt.jpg'" />
+              <span class="rec-v2-card-score">Trending</span>
+            </div>
+            <div class="rec-v2-card-body">
+              <h4 class="rec-v2-card-title">Modern City Tailoring</h4>
+              <p class="rec-v2-card-desc">Boxy silhouette balance with clean line shoes for an effortless Tokyo silhouette.</p>
+              <div class="rec-v2-card-actions">
+                <button type="button" class="rec-v2-card-btn primary" onclick="app.tryOnSpecificOutfit('navy_shirt', 'taupe_wide', 'sneakers')">
+                  ✨ Try On
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: Colour Science Combinations -->
+      <div class="rec-v2-section">
+        <div class="rec-v2-section-header">
+          <div>
+            <h3 class="rec-v2-title">🎨 Colour Combinations</h3>
+            <p class="rec-v2-subtitle">Engine Harmony tonal & complementary science</p>
+          </div>
+          <span class="rec-v2-badge">Color Science</span>
+        </div>
+        <div class="rec-v2-color-grid">
+          <div class="rec-v2-color-card">
+            <div class="rec-v2-swatch-row">
+              <div class="rec-v2-swatch" style="background: #1B2936;"></div>
+              <div class="rec-v2-swatch" style="background: #F2EFEB;"></div>
+            </div>
+            <div class="rec-v2-color-info">
+              <span class="rec-v2-color-name">Navy & Cream</span>
+              <span class="rec-v2-color-reason">High tonal contrast ratio (4.2:1) providing sharp, effortless executive elegance.</span>
+            </div>
+          </div>
+
+          <div class="rec-v2-color-card">
+            <div class="rec-v2-swatch-row">
+              <div class="rec-v2-swatch" style="background: #4E5748;"></div>
+              <div class="rec-v2-swatch" style="background: #D8CCBE;"></div>
+            </div>
+            <div class="rec-v2-color-info">
+              <span class="rec-v2-color-name">Olive & Sand</span>
+              <span class="rec-v2-color-reason">Earthy analogous harmony evoking organic utility and calm sophistication.</span>
+            </div>
+          </div>
+
+          <div class="rec-v2-color-card">
+            <div class="rec-v2-swatch-row">
+              <div class="rec-v2-swatch" style="background: #252528;"></div>
+              <div class="rec-v2-swatch" style="background: #E5E5E5;"></div>
+            </div>
+            <div class="rec-v2-color-info">
+              <span class="rec-v2-color-name">Charcoal & Ecru</span>
+              <span class="rec-v2-color-reason">Modern monochromatic depth that enhances tailored silhouettes without harshness.</span>
+            </div>
+          </div>
+
+          <div class="rec-v2-color-card">
+            <div class="rec-v2-swatch-row">
+              <div class="rec-v2-swatch" style="background: #8F4C38;"></div>
+              <div class="rec-v2-swatch" style="background: #2B3A4A;"></div>
+            </div>
+            <div class="rec-v2-color-info">
+              <span class="rec-v2-color-name">Terracotta & Indigo</span>
+              <span class="rec-v2-color-reason">Split-complementary temperature contrast with vibrant warmth and grounded stability.</span>
+            </div>
+          </div>
+        </div>
       </div>
     `;
   }
@@ -4454,6 +5864,78 @@
 
     // 6. Provide clear confirmation feedback
     showToast(`✨ Outfit "${rec.top.name} & ${rec.bottom.name}" applied to 3D mannequin!`);
+  }
+
+  function tryOnSpecificOutfit(topId, bottomId, shoeId) {
+    const topItem = WARDROBE_ITEMS.find(i => i.id === topId || i.captureItemId === topId) || { id: topId || 'navy_shirt', name: 'Top', category: 'Tops', photo: 'assets/navy_shirt.jpg' };
+    const bottomItem = WARDROBE_ITEMS.find(i => i.id === bottomId || i.captureItemId === bottomId) || { id: bottomId || 'taupe_wide', name: 'Bottom', category: 'Bottoms', photo: 'assets/beige_chinos.jpg' };
+    const shoeItem = WARDROBE_ITEMS.find(i => i.id === shoeId || i.captureItemId === shoeId) || { id: shoeId || 'sneakers', name: 'Shoes', category: 'Shoes', photo: 'assets/white_sneakers.jpg' };
+
+    state.selectedTop = topItem;
+    state.selectedBottom = bottomItem;
+    state.selectedShoes = shoeItem;
+    state.curatedOutfit = { top: topItem, bottom: bottomItem, shoe: shoeItem };
+
+    goToScreen('today');
+
+    const apply = () => {
+      if (window.Studio3D && typeof window.Studio3D.equipGarment === 'function') {
+        try {
+          window.Studio3D.equipGarment('top', topItem.id);
+          window.Studio3D.equipGarment('bottom', bottomItem.id);
+          window.Studio3D.equipGarment('shoes', shoeItem.id);
+          if (typeof window.Studio3D.setCameraState === 'function') {
+            window.Studio3D.setCameraState('STUDIO_OVERVIEW');
+          }
+        } catch (_) {}
+      }
+    };
+    apply();
+    setTimeout(apply, 150);
+    showToast(`✨ Equipped outfit on 3D Mannequin!`);
+  }
+
+  function likeRecommendedOutfit(outfitId) {
+    const key = `woobi_liked_${outfitId || 'today'}`;
+    const wasLiked = localStorage.getItem(key) === 'true';
+    const next = !wasLiked;
+    try { localStorage.setItem(key, String(next)); } catch (_) {}
+    const btn = document.getElementById(`recLikeBtn_${outfitId || 'today'}`);
+    if (btn) {
+      btn.classList.toggle('active', next);
+      btn.innerHTML = next ? '<span>❤️</span> Liked' : '<span>❤️</span> Like Look';
+    }
+    showToast(next ? '❤️ Added to Liked Outfits!' : '🤍 Removed from Liked Outfits');
+  }
+
+  function saveRecommendedOutfit(outfitId) {
+    const rec = _activeDailyRecommendation;
+    if (rec && typeof savedLooksManager !== 'undefined' && savedLooksManager.saveLook) {
+      savedLooksManager.saveLook({
+        name: rec.title || 'Curated Daily Look',
+        top: rec.top?.id || 'navy_shirt',
+        bottom: rec.bottom?.id || 'taupe_wide',
+        shoes: rec.shoes?.id || 'sneakers',
+        accessory: rec.accessory?.id || 'leather_watch',
+        harmonyScore: rec.harmonyScore || 95
+      });
+      state.savedLooks = savedLooksManager.getAllLooks();
+      renderSavedLooks();
+      showToast('🔖 Saved outfit to your Lookbook!');
+    } else {
+      showToast('🔖 Saved to collection!');
+    }
+  }
+
+  function openCustomBuilderWithOutfit(topId, bottomId, shoeId) {
+    const topItem = WARDROBE_ITEMS.find(i => i.id === topId);
+    const bottomItem = WARDROBE_ITEMS.find(i => i.id === bottomId);
+    const shoeItem = WARDROBE_ITEMS.find(i => i.id === shoeId);
+    if (topItem) state.selectedTop = topItem;
+    if (bottomItem) state.selectedBottom = bottomItem;
+    if (shoeItem) state.selectedShoes = shoeItem;
+    goToScreen('custom-builder');
+    showToast('🛠️ Loaded outfit into Custom Builder');
   }
 
   function generateFallbackDailyRecommendation(wardrobeItems, dateStr, history) {
@@ -5917,7 +7399,8 @@
 
     if (streakCountEl) streakCountEl.textContent = count;
     if (streakCountLabelEl) {
-      streakCountLabelEl.textContent = count === 1 ? 'Streak' : 'Streaks';
+      streakCountLabelEl.textContent = '';
+      streakCountLabelEl.classList.add('hidden');
     }
 
     // Determine current fire level for trio header icon
@@ -6038,8 +7521,8 @@
       tierFlameIconEl.innerHTML = `<img src="assets/streak/fire_level_${tierLevel}.png?v=20261104_4" class="cal-pill-fire-img" alt="Flame" />`;
     }
     const badge = document.getElementById('calHeaderStreakBadge');
-    if (badge && !tierTextEl) {
-      badge.textContent = `🔥 Current Streak: ${curStreak} ${curStreak === 1 ? 'Streak' : 'Streaks'}`;
+    if (badge) {
+      badge.textContent = `🔥 ${curStreak}`;
     }
 
     let calData = null;
@@ -7010,6 +8493,7 @@
   let clothingCameraFacingMode = 'environment';
   let activeLightboxItem = null;
   let clothingCurrentSide = 'front'; // 'front' | 'back'
+  let lastConfirmedCaptureId = null;
   let capturedGarmentDraft = {
     front: null,
     back: null,
@@ -7079,10 +8563,10 @@
     }
   }
 
-  function processGarmentImageOnDevice(sourceCanvas) {
+  function processGarmentImageOnDevice(sourceCanvas, options = {}) {
     if (typeof window !== 'undefined' && window.WoobiCore && window.WoobiCore.segmentation && typeof window.WoobiCore.segmentation.processCanvasGarment === 'function') {
       try {
-        return window.WoobiCore.segmentation.processCanvasGarment(sourceCanvas);
+        return window.WoobiCore.segmentation.processCanvasGarment(sourceCanvas, options);
       } catch (err) {
         console.warn('WoobiCore segmentation error, falling back:', err);
       }
@@ -7094,53 +8578,169 @@
     const height = sourceCanvas.height;
     const imgData = ctx.getImageData(0, 0, width, height);
     const data = imgData.data;
+    const category = (options.category || 'shirt').toLowerCase();
 
-    // Sample perimeter background
+    // Sample perimeter background from top and sides
     let rSum = 0, gSum = 0, bSum = 0, count = 0;
-    const margin = Math.max(2, Math.floor(width * 0.05));
+    const marginY = Math.max(2, Math.floor(height * 0.05));
     for (let x = 0; x < width; x += 4) {
       const topIdx = (0 * width + x) * 4;
-      const botIdx = ((height - 1) * width + x) * 4;
-      rSum += data[topIdx] + data[botIdx];
-      gSum += data[topIdx + 1] + data[botIdx + 1];
-      bSum += data[topIdx + 2] + data[botIdx + 2];
+      rSum += data[topIdx];
+      gSum += data[topIdx + 1];
+      bSum += data[topIdx + 2];
+      count++;
+    }
+    for (let y = marginY; y < height - marginY; y += 4) {
+      const leftIdx = (y * width + 0) * 4;
+      const rightIdx = (y * width + width - 1) * 4;
+      rSum += data[leftIdx] + data[rightIdx];
+      gSum += data[leftIdx + 1] + data[rightIdx + 1];
+      bSum += data[leftIdx + 2] + data[rightIdx + 2];
       count += 2;
     }
-    const bgR = count ? rSum / count : 240;
-    const bgG = count ? gSum / count : 240;
-    const bgB = count ? bSum / count : 240;
+    const bgR = count ? rSum / count : 150;
+    const bgG = count ? gSum / count : 140;
+    const bgB = count ? bSum / count : 130;
 
-    // Extract dominant foreground color (filtering out extreme shadows < 18 & specular highlights > 94)
-    let fgR = 0, fgG = 0, fgB = 0, fgCount = 0;
-    for (let y = Math.floor(height * 0.25); y < Math.floor(height * 0.75); y += 2) {
-      for (let x = Math.floor(width * 0.25); x < Math.floor(width * 0.75); x += 2) {
-        const idx = (y * width + x) * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 2.55;
-        const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
-        if (dist > 35 && lum >= 16 && lum <= 94) {
-          fgR += r; fgG += g; fgB += b;
-          fgCount++;
+    // Torso core sampling
+    let torsoR = 40, torsoG = 45, torsoB = 55, torsoCount = 0;
+    for (let y = Math.floor(height * 0.32); y < Math.floor(height * 0.55); y += 3) {
+      for (let x = Math.floor(width * 0.35); x < Math.floor(width * 0.65); x += 3) {
+        const px = (y * width + x) * 4;
+        const dist = Math.hypot(data[px] - bgR, data[px + 1] - bgG, data[px + 2] - bgB);
+        if (dist > 28) {
+          torsoR += data[px]; torsoG += data[px + 1]; torsoB += data[px + 2];
+          torsoCount++;
+        }
+      }
+    }
+    if (torsoCount > 0) {
+      torsoR = Math.round(torsoR / torsoCount);
+      torsoG = Math.round(torsoG / torsoCount);
+      torsoB = Math.round(torsoB / torsoCount);
+    }
+    const torsoLum = 0.299 * torsoR + 0.587 * torsoG + 0.114 * torsoB;
+
+    // Precision Dynamic Hemline & Waistband Separation
+    let waistY = Math.floor(height * 0.76);
+    if (category === 'shirt' || category === 'top') {
+      let maxScore = -1, prevDist = 0;
+      const scanStart = Math.floor(height * 0.45);
+      const scanEnd = Math.floor(height * 0.85);
+      const tX1 = Math.floor(width * 0.35);
+      const tX2 = Math.floor(width * 0.65);
+      const threshold = 34;
+
+      for (let y = scanStart; y < scanEnd; y += 2) {
+        let rowDistSum = 0, rowCount = 0;
+        for (let x = tX1; x < tX2; x += 4) {
+          const px = (y * width + x) * 4;
+          rowDistSum += Math.hypot(data[px] - torsoR, data[px + 1] - torsoG, data[px + 2] - torsoB);
+          rowCount++;
+        }
+        if (rowCount > 0) {
+          const avgDist = rowDistSum / rowCount;
+          const grad = Math.max(0, avgDist - prevDist);
+          if (avgDist > threshold) {
+            const score = grad * 1.5 + (avgDist - threshold);
+            if (score > maxScore) {
+              maxScore = score;
+              waistY = y;
+            }
+            if (avgDist > threshold * 1.8 && grad > 8) {
+              waistY = y;
+              break;
+            }
+          }
+          prevDist = avgDist;
         }
       }
     }
 
-    const finalR = fgCount ? Math.round(fgR / fgCount) : 36;
-    const finalG = fgCount ? Math.round(fgG / fgCount) : 50;
-    const finalB = fgCount ? Math.round(fgB / fgCount) : 66;
+    // Process mask & transparency
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = width;
+    outCanvas.height = height;
+    const octx = outCanvas.getContext('2d');
+    const outImgData = octx.createImageData(width, height);
+    const outData = outImgData.data;
+
+    let minX = width, minY = height, maxX = 0, maxY = 0;
+    const torsoLeft = Math.floor(width * 0.26);
+    const torsoRight = Math.floor(width * 0.74);
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const idx = (y * width + x) * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+        const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
+
+        // Digital skin chrominance test
+        const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+        const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+        const isSkin = (cb >= 77 && cb <= 135 && cr >= 130 && cr <= 178 && r > g && g > b * 0.65);
+
+        let keep = (dist > 28);
+        // Exclude head & neck
+        if (y < height * 0.26 && (isSkin || y < height * 0.18)) keep = false;
+        // Exclude hands
+        if (y > height * 0.62 && (x < torsoLeft || x > torsoRight) && isSkin) keep = false;
+        // Exclude pants below waistline in central torso zone (preserves outer sleeves!)
+        if ((category === 'shirt' || category === 'top') && y >= waistY && x >= torsoLeft && x <= torsoRight) keep = false;
+        // Exclude shirt above waistband and shoes below ankles when category is pant
+        if ((category === 'pant' || category === 'bottom') && (y < height * 0.35 || y > height * 0.88)) keep = false;
+
+        outData[idx] = r;
+        outData[idx + 1] = g;
+        outData[idx + 2] = b;
+        outData[idx + 3] = keep ? 255 : 0;
+
+        if (keep) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    octx.putImageData(outImgData, 0, 0);
+
     const toHex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
-    const hex = `#${toHex(finalR)}${toHex(finalG)}${toHex(finalB)}`.toUpperCase();
+    const hex = `#${toHex(torsoR)}${toHex(torsoG)}${toHex(torsoB)}`.toUpperCase();
     const intHex = parseInt(hex.slice(1), 16);
 
+    // Extract fabric pattern swatch from center torso
+    let patternSwatch = null;
+    const cropW = Math.max(1, maxX - minX + 1);
+    const cropH = Math.max(1, maxY - minY + 1);
+    const swatchW = Math.max(32, Math.floor(cropW * 0.40));
+    const swatchH = Math.max(32, Math.floor(cropH * 0.35));
+    const swatchX = Math.floor(minX + (cropW - swatchW) / 2);
+    const swatchY = Math.floor(minY + cropH * 0.28);
+    const swatchCanvas = document.createElement('canvas');
+    swatchCanvas.width = 512;
+    swatchCanvas.height = 512;
+    const sctx = swatchCanvas.getContext('2d');
+    try {
+      sctx.drawImage(sourceCanvas, swatchX, swatchY, swatchW, swatchH, 0, 0, 512, 512);
+      patternSwatch = swatchCanvas.toDataURL('image/png');
+    } catch (_) {}
+
     return {
-      canvas: sourceCanvas,
-      dataUrl: sourceCanvas.toDataURL('image/png'),
-      hdColor: { hex, intHex, rgb: { r: finalR, g: finalG, b: finalB } }
+      canvas: outCanvas,
+      dataUrl: outCanvas.toDataURL('image/png'),
+      patternSwatch,
+      hdColor: { hex, intHex, rgb: { r: torsoR, g: torsoG, b: torsoB } }
     };
   }
 
   function setClothingCaptureSide(side) {
-    clothingCurrentSide = (side === 'back' ? 'back' : 'front');
+    const nextSide = (side === 'back' ? 'back' : 'front');
+    if (nextSide === 'back' && clothingCurrentSide === 'front' && currentClothingPhotoDataUrl && !capturedGarmentDraft.front) {
+      capturedGarmentDraft.front = currentClothingPhotoDataUrl;
+    }
+    clothingCurrentSide = nextSide;
     const frontBtn = document.getElementById('clothingSideFrontBtn');
     const backBtn = document.getElementById('clothingSideBackBtn');
     if (frontBtn) frontBtn.classList.toggle('active', clothingCurrentSide === 'front');
@@ -7522,16 +9122,19 @@
       return;
     }
 
-    // Capture 100% full native camera resolution without downsampling
-    canvas.width = videoEl.videoWidth;
-    canvas.height = videoEl.videoHeight;
+    // Cap working capture buffer at 1024px max dimension for sharp HD atlas quality & fast segmentation
+    const natW = videoEl.videoWidth;
+    const natH = videoEl.videoHeight;
+    const scale = Math.min(1, 1024 / Math.max(natW, natH));
+    canvas.width = Math.max(1, Math.round(natW * scale));
+    canvas.height = Math.max(1, Math.round(natH * scale));
     const ctx = canvas.getContext('2d');
     ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
 
     // Run On-Device $0 Client-Side Background Removal & Exact HD Color Extraction
     let processed = null;
     try {
-      processed = processGarmentImageOnDevice(canvas);
+      processed = processGarmentImageOnDevice(canvas, { category: activeCat, side: clothingCurrentSide });
     } catch (err) {
       console.warn('Background removal fallback:', err);
     }
@@ -7543,10 +9146,18 @@
     if (clothingCurrentSide === 'front') {
       capturedGarmentDraft.front = finalDataUrl;
       capturedGarmentDraft.hdColor = hdColor;
+      capturedGarmentDraft.patternSwatch = processed?.patternSwatch || null;
+      capturedGarmentDraft.structuredGarment = processed?.structuredGarment || null;
       const frontDone = document.getElementById('clothingSideFrontDone');
       if (frontDone) frontDone.classList.remove('hidden');
     } else {
       capturedGarmentDraft.back = finalDataUrl;
+      if (processed?.patternSwatch && !capturedGarmentDraft.patternSwatch) {
+        capturedGarmentDraft.patternSwatch = processed.patternSwatch;
+      }
+      if (processed?.structuredGarment && !capturedGarmentDraft.structuredGarment) {
+        capturedGarmentDraft.structuredGarment = processed.structuredGarment;
+      }
       const backDone = document.getElementById('clothingSideBackDone');
       if (backDone) backDone.classList.remove('hidden');
     }
@@ -7619,22 +9230,126 @@
     }
   }
 
+  function syncCapturedItemToWardrobe(captureItem, engineCategory) {
+    if (!captureItem) return null;
+    const catMap = { shirt: 'Tops', pant: 'Bottoms', shoe: 'Shoes' };
+    const subMap = { shirt: 'Shirt', pant: 'Pant', shoe: 'Shoe' };
+    const norm = (engineCategory || captureItem.category || 'shirt').toLowerCase();
+    const primaryPhoto = captureItem.photoFront || captureItem.photo;
+    const wardrobeId = `wardrobe_item_${captureItem.id}`;
+
+    const sg = captureItem.structuredGarment || captureItem.structured || null;
+    const subName = sg?.subcategory ? sg.subcategory.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : (subMap[norm] || 'Cloth');
+
+    const record = {
+      id: wardrobeId,
+      captureItemId: captureItem.id,
+      name: captureItem.name || subName,
+      category: captureItem.internalCategory || catMap[norm] || 'Tops',
+      subCategory: subName,
+      photo: primaryPhoto,
+      photoFront: primaryPhoto,
+      photoBack: captureItem.photoBack || null,
+      patternSwatch: captureItem.patternSwatch || null,
+      pattern: sg?.pattern || 'solid',
+      sleeveType: sg?.sleeve_type || null,
+      collarType: sg?.collar_type || null,
+      structuredGarment: sg || null,
+      dualSide: !!(captureItem.photoBack),
+      hdColor: captureItem.hdColor || null,
+      color: captureItem.color || (captureItem.hdColor && captureItem.hdColor.intHex !== undefined ? captureItem.hdColor.intHex : null),
+      isUserUploaded: true,
+      condition: captureItem.condition || 'clean',
+      fit: sg?.fit || captureItem.fit || 'perfect',
+      capturedVia: 'clothing_silhouette_capture',
+      dateAdded: new Date(captureItem.timestamp || Date.now()).toISOString()
+    };
+
+    const existingIdx = WARDROBE_ITEMS.findIndex(i => i.id === wardrobeId || i.captureItemId === captureItem.id);
+    if (existingIdx !== -1) {
+      WARDROBE_ITEMS[existingIdx] = Object.assign({}, WARDROBE_ITEMS[existingIdx], record);
+    } else {
+      WARDROBE_ITEMS.unshift(record);
+    }
+
+    if (!Array.isArray(state.wardrobe)) state.wardrobe = [];
+    const stateIdx = state.wardrobe.findIndex(i => i.id === wardrobeId || i.captureItemId === captureItem.id);
+    if (stateIdx !== -1) {
+      state.wardrobe[stateIdx] = Object.assign({}, state.wardrobe[stateIdx], record);
+    } else {
+      state.wardrobe.unshift(record);
+    }
+
+    try {
+      const existing = JSON.parse(localStorage.getItem('woobi_captured_wardrobe_v1') || '[]');
+      const filtered = existing.filter(i => i.id !== wardrobeId && i.captureItemId !== captureItem.id);
+      localStorage.setItem('woobi_captured_wardrobe_v1', JSON.stringify([record, ...filtered]));
+    } catch (err) {
+      console.warn('Could not persist to localStorage:', err);
+    }
+
+    _wardrobeGridDirty = true;
+    renderWardrobeGrid();
+    updateWardrobeCounts();
+    updateStylistWardrobeStats();
+    renderSerenGarments();
+    return record;
+  }
+
   function confirmClothingPhoto() {
+    const engine = getClothingCaptureEngine();
+    const activeCat = engine.getActiveCategory();
+
+    // 1-CLOTH FRONT & BACK CONSOLIDATION:
+    // If user is on Back Side (or previously confirmed Front in this session),
+    // link the Back photo to the SAME garment record rather than creating a duplicate!
+    if (clothingCurrentSide === 'back') {
+      const backOnlyPhoto = capturedGarmentDraft.back || currentClothingPhotoDataUrl;
+      const list = engine.getPhotos(activeCat);
+      const targetGarment = (lastConfirmedCaptureId ? list.find(i => i.id === lastConfirmedCaptureId) : (list.length > 0 ? list[list.length - 1] : null));
+
+      if (backOnlyPhoto && targetGarment) {
+        targetGarment.photoBack = backOnlyPhoto;
+        targetGarment.dualSide = true;
+        if (capturedGarmentDraft.patternSwatch) {
+          targetGarment.patternSwatch = capturedGarmentDraft.patternSwatch;
+        }
+        syncCapturedItemToWardrobe(targetGarment, activeCat);
+        showToast(`✓ Back side linked to ${targetGarment.name} (1 cloth, Front & Back)! ✨`);
+        capturedGarmentDraft = { front: null, back: null, hdColor: null, patternSwatch: null };
+        lastConfirmedCaptureId = null;
+        setClothingCaptureSide('front');
+        const frontDone = document.getElementById('clothingSideFrontDone');
+        const backDone = document.getElementById('clothingSideBackDone');
+        if (frontDone) frontDone.classList.add('hidden');
+        if (backDone) backDone.classList.add('hidden');
+        retakeClothingPhoto();
+        updateClothingCameraBadges();
+        return;
+      }
+
+      // If user captured Front into draft and is now confirming while on Back side,
+      // store the current back photo into draft so both front and back save as 1 cloth!
+      if (capturedGarmentDraft.front && backOnlyPhoto) {
+        capturedGarmentDraft.back = backOnlyPhoto;
+      }
+    }
+
     const frontPhoto = capturedGarmentDraft.front || currentClothingPhotoDataUrl;
     if (!frontPhoto) {
       showToast('⚠️ No photo captured to confirm');
       return;
     }
 
-    const backPhoto = capturedGarmentDraft.back || null;
+    const backPhoto = capturedGarmentDraft.back || (clothingCurrentSide === 'back' ? currentClothingPhotoDataUrl : null);
     const hdColor = capturedGarmentDraft.hdColor || null;
-
-    const engine = getClothingCaptureEngine();
-    const activeCat = engine.getActiveCategory();
+    const patternSwatch = capturedGarmentDraft.patternSwatch || null;
 
     const res = engine.addConfirmedPhoto(activeCat, frontPhoto, {
       photoFront: frontPhoto,
       photoBack: backPhoto,
+      patternSwatch: patternSwatch,
+      structuredGarment: capturedGarmentDraft.structuredGarment || null,
       hdColor: hdColor,
       color: hdColor?.intHex || (hdColor?.hex ? parseInt(hdColor.hex.slice(1), 16) : null)
     });
@@ -7644,16 +9359,19 @@
       return;
     }
 
+    lastConfirmedCaptureId = res.item ? res.item.id : null;
+    syncCapturedItemToWardrobe(res.item, activeCat);
+
     const summary = engine.getSlotSummary();
     const catName = activeCat.charAt(0).toUpperCase() + activeCat.slice(1);
     const catCount = summary[activeCat].count;
     const catMax = summary[activeCat].max;
 
-    const dualSideMsg = backPhoto ? ' (Front & Back HD Matched)' : ' (HD Fabric Matched)';
+    const dualSideMsg = backPhoto ? ' (Front & Back Saved as 1 Cloth)' : ' (Added to Wardrobe)';
     showToast(`✓ Confirmed ${catName} #${catCount}${dualSideMsg} ✨`);
 
     // Reset draft and viewfinder for next garment
-    capturedGarmentDraft = { front: null, back: null, hdColor: null };
+    capturedGarmentDraft = { front: null, back: null, hdColor: null, patternSwatch: null };
     setClothingCaptureSide('front');
     const frontDone = document.getElementById('clothingSideFrontDone');
     const backDone = document.getElementById('clothingSideBackDone');
@@ -7704,16 +9422,20 @@
       const rawDataUrl = e.target.result;
       const img = new Image();
       img.onload = () => {
-        // Preserve 100% native image resolution
+        // Preserve HD image up to 1024px max dimension for sharp 1024x1024 UV Atlas projection
+        const natW = img.naturalWidth || img.width;
+        const natH = img.naturalHeight || img.height;
+        const scale = Math.min(1, 1024 / Math.max(natW, natH));
         const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = img.naturalWidth || img.width;
-        tempCanvas.height = img.naturalHeight || img.height;
+        tempCanvas.width = Math.max(1, Math.round(natW * scale));
+        tempCanvas.height = Math.max(1, Math.round(natH * scale));
         const tempCtx = tempCanvas.getContext('2d');
         tempCtx.drawImage(img, 0, 0, tempCanvas.width, tempCanvas.height);
 
         let processed = null;
+        const activeCat = getClothingCaptureEngine().getActiveCategory();
         try {
-          processed = processGarmentImageOnDevice(tempCanvas);
+          processed = processGarmentImageOnDevice(tempCanvas, { category: activeCat, side: clothingCurrentSide });
         } catch (err) {
           console.warn('File background removal fallback:', err);
         }
@@ -7724,11 +9446,19 @@
         currentClothingPhotoDataUrl = finalDataUrl;
         if (clothingCurrentSide === 'front') {
           capturedGarmentDraft.front = finalDataUrl;
+          capturedGarmentDraft.patternSwatch = processed?.patternSwatch || null;
+          capturedGarmentDraft.structuredGarment = processed?.structuredGarment || null;
           capturedGarmentDraft.hdColor = hdColor;
           const frontDone = document.getElementById('clothingSideFrontDone');
           if (frontDone) frontDone.classList.remove('hidden');
         } else {
           capturedGarmentDraft.back = finalDataUrl;
+          if (processed?.patternSwatch && !capturedGarmentDraft.patternSwatch) {
+            capturedGarmentDraft.patternSwatch = processed.patternSwatch;
+          }
+          if (processed?.structuredGarment && !capturedGarmentDraft.structuredGarment) {
+            capturedGarmentDraft.structuredGarment = processed.structuredGarment;
+          }
           const backDone = document.getElementById('clothingSideBackDone');
           if (backDone) backDone.classList.remove('hidden');
         }
@@ -8011,8 +9741,18 @@
   function loadPersistedCapturedWardrobe() {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        const saved = JSON.parse(localStorage.getItem('woobi_captured_wardrobe_v1') || '[]');
+        let saved = JSON.parse(localStorage.getItem('woobi_captured_wardrobe_v1') || '[]');
         if (Array.isArray(saved) && saved.length > 0) {
+          // Auto-merge legacy split front/back captures (e.g. Shirt #1 + Shirt #2 into 1 single cloth)
+          const shirt1 = saved.find(i => (i.name === 'Shirt #1' || i.name === 'Shirt') && !i.photoBack);
+          const shirt2 = saved.find(i => (i.name === 'Shirt #2'));
+          if (shirt1 && shirt2 && shirt1.id !== shirt2.id) {
+            shirt1.photoBack = shirt2.photoFront || shirt2.photo;
+            shirt1.name = 'Navy Striped Shirt';
+            saved = saved.filter(i => i.id !== shirt2.id);
+            try { localStorage.setItem('woobi_captured_wardrobe_v1', JSON.stringify(saved)); } catch (_) {}
+          }
+
           saved.forEach(item => {
             if (!WARDROBE_ITEMS.some(i => i.id === item.id)) {
               WARDROBE_ITEMS.unshift(item);
@@ -8767,48 +10507,91 @@
       if (statusText) statusText.textContent = 'Cropping transparent PNG & scoring...';
     }, 200);
 
-    setTimeout(() => {
-      if (overlay) overlay.classList.add('hidden');
+    const runCustomExtraction = (imgUrl, targetCat) => new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const natW = img.naturalWidth || img.width;
+          const natH = img.naturalHeight || img.height;
+          const scale = Math.min(1, 768 / Math.max(natW, natH));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(natW * scale));
+          c.height = Math.max(1, Math.round(natH * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const processed = processGarmentImageOnDevice(c, { category: targetCat, side: 'front' });
+          resolve(processed);
+        } catch (err) {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = imgUrl;
+    });
 
+    setTimeout(async () => {
       let selectedGarment = null;
       if (customUploadedImageUrl) {
+        let segCat = 'shirt';
         let cat = 'Shirts';
         let slot = 'top';
-        let nm = 'Custom Tailored Top';
-        let cut = 'assets/navy_shirt.jpg';
         if (normY >= 0.44 && normY < 0.78) {
+          segCat = 'pant';
           cat = 'Pants';
           slot = 'bottom';
-          nm = 'Custom Tailored Trousers';
-          cut = 'assets/beige_chinos.jpg';
         } else if (normY >= 0.78) {
+          segCat = 'shoe';
           cat = 'Shoes';
           slot = 'shoes';
-          nm = 'Custom Footwear';
-          cut = 'assets/white_sneakers.jpg';
         }
+
+        const processed = await runCustomExtraction(customUploadedImageUrl, segCat);
+        const sg = processed?.structuredGarment || null;
+        const hdColor = processed?.hdColor || { hex: '#243242', intHex: 0x243242 };
+        const cutoutUrl = processed?.dataUrl || customUploadedImageUrl;
+        const subTitle = sg?.subcategory
+          ? sg.subcategory.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+          : (segCat === 'shirt' ? 'Tailored Shirt' : (segCat === 'pant' ? 'Tailored Trousers' : 'Footwear'));
+        const patLabel = sg?.pattern
+          ? sg.pattern.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+          : 'Solid';
+        const styleLabel = Array.isArray(sg?.style) && sg.style.length
+          ? sg.style.map(w => w.split('_').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ')).join(', ')
+          : 'Smart Casual';
+
+        if (sg?.silhouette === 'skirt') {
+          cat = 'Pants';
+          slot = 'bottom';
+        }
+
         selectedGarment = {
           id: 'custom_ai_garment_' + Date.now(),
-          name: nm,
+          name: `${subTitle}`,
           category: cat,
           slot: slot,
-          colour: 'Neutral Blend',
-          colourHex: '#94A3B8',
-          pattern: 'Solid',
-          style: 'Smart Casual',
+          colour: hdColor.hex || '#243242',
+          colourHex: hdColor.hex || '#243242',
+          hdColor,
+          color: hdColor.intHex,
+          pattern: patLabel,
+          style: styleLabel,
           occasions: 'Versatile, Daily',
-          score: 96,
-          cutout: cut,
-          scores: { color: 95, style: 98, occasion: 96, pref: 92 }
+          score: 97,
+          cutout: cutoutUrl,
+          patternSwatch: processed?.patternSwatch || null,
+          structuredGarment: sg,
+          isUserUploaded: true,
+          scores: { color: 96, style: 97, occasion: 95, pref: 94 }
         };
       } else {
         const preset = AI_TRIAL_PRESETS[activeExtractorPresetId] || AI_TRIAL_PRESETS.trial_klass_kombin;
         selectedGarment = preset.garments.find(g => normY <= g.thresholdY) || preset.garments[preset.garments.length - 1];
       }
 
+      if (overlay) overlay.classList.add('hidden');
       currentExtractedGarment = selectedGarment;
       renderExtractedGarmentResult(selectedGarment);
-    }, 450);
+    }, 180);
   }
 
   function renderExtractedGarmentResult(garment) {
@@ -8856,15 +10639,28 @@
   function saveExtractedGarmentToWardrobe() {
     if (!currentExtractedGarment) return;
 
+    const sg = currentExtractedGarment.structuredGarment || null;
+    const itemId = currentExtractedGarment.id || ('ai_item_' + Date.now());
+    const catMapped = currentExtractedGarment.category === 'Pants' ? 'Bottoms'
+      : (currentExtractedGarment.category === 'Shoes' ? 'Shoes' : 'Tops');
+
     const item = {
-      id: currentExtractedGarment.id || ('ai_item_' + Date.now()),
+      id: itemId,
       name: currentExtractedGarment.name,
-      category: currentExtractedGarment.category,
+      category: catMapped,
+      subCategory: currentExtractedGarment.category,
       photo: currentExtractedGarment.cutout,
       photoFront: currentExtractedGarment.cutout,
+      patternSwatch: currentExtractedGarment.patternSwatch || null,
+      structuredGarment: sg,
+      sleeveType: sg?.sleeve_type || null,
+      collarType: sg?.collar_type || null,
+      pattern: sg?.pattern || currentExtractedGarment.pattern || 'solid',
       condition: 'clean',
-      fit: 'Regular',
-      color: currentExtractedGarment.colour,
+      fit: sg?.fit || 'regular',
+      hdColor: currentExtractedGarment.hdColor || (currentExtractedGarment.colourHex ? { hex: currentExtractedGarment.colourHex, intHex: parseInt(currentExtractedGarment.colourHex.replace('#', ''), 16) } : null),
+      color: currentExtractedGarment.color !== undefined ? currentExtractedGarment.color : (currentExtractedGarment.colourHex ? parseInt(currentExtractedGarment.colourHex.replace('#', ''), 16) : null),
+      isUserUploaded: !!(currentExtractedGarment.isUserUploaded || String(currentExtractedGarment.cutout || '').startsWith('data:')),
       style: currentExtractedGarment.style,
       occasions: [currentExtractedGarment.occasions]
     };
@@ -8872,34 +10668,28 @@
     if (typeof addBatchClothesToWardrobe === 'function') {
       addBatchClothesToWardrobe([item]);
     } else {
-      if (Array.isArray(state.wardrobe)) {
-        state.wardrobe.unshift(item);
-      }
+      WARDROBE_ITEMS.unshift(item);
+      if (Array.isArray(state.wardrobe)) state.wardrobe.unshift(item);
+      persistWardrobe();
       if (typeof renderWardrobeGrid === 'function') renderWardrobeGrid();
       if (typeof updateWardrobeCounts === 'function') updateWardrobeCounts();
       showToast(`✓ Added "${item.name}" to your Wardrobe!`);
     }
 
+    currentExtractedGarment._savedWardrobeItem = item;
     closeAiGarmentExtractorModal();
+    return item;
   }
 
   function saveAndEquipExtractedGarment() {
     if (!currentExtractedGarment) return;
     const g = currentExtractedGarment;
-    saveExtractedGarmentToWardrobe();
+    const savedItem = saveExtractedGarmentToWardrobe();
 
-    let slotKey = 'tops';
-    if (g.category === 'Pants' || g.slot === 'bottom') slotKey = 'bottoms';
-    if (g.category === 'Shoes' || g.slot === 'shoes') slotKey = 'shoes';
-
-    if (typeof equip3DGarmentToMannequin === 'function') {
-      equip3DGarmentToMannequin(g.id, slotKey);
-    } else if (typeof wearGarment === 'function') {
-      wearGarment(g.slot || 'top', g.cutout, { name: g.name, color: g.colourHex });
-    }
-
-    if (typeof goToScreen === 'function') {
-      goToScreen('studio-3d');
+    if (savedItem && typeof wardrobeEquipToMannequin === 'function') {
+      wardrobeEquipToMannequin(savedItem);
+    } else {
+      if (typeof goToScreen === 'function') goToScreen('today');
     }
     showToast(`✨ Equipped "${g.name}" onto 3D Mannequin!`);
   }
@@ -8917,40 +10707,72 @@
 
     setTimeout(() => {
       if (statusText) statusText.textContent = 'Separating & categorizing into Shirts, Pants, Shoes...';
-    }, 250);
+    }, 200);
 
-    setTimeout(() => {
-      if (overlay) overlay.classList.add('hidden');
+    const runZoneExtraction = (imgUrl, segCat) => new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const natW = img.naturalWidth || img.width;
+          const natH = img.naturalHeight || img.height;
+          const scale = Math.min(1, 768 / Math.max(natW, natH));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(natW * scale));
+          c.height = Math.max(1, Math.round(natH * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(processGarmentImageOnDevice(c, { category: segCat, side: 'front' }));
+        } catch (err) {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = imgUrl;
+    });
 
+    setTimeout(async () => {
       let items = [];
       if (customUploadedImageUrl) {
+        const [topRes, botRes] = await Promise.all([
+          runZoneExtraction(customUploadedImageUrl, 'shirt'),
+          runZoneExtraction(customUploadedImageUrl, 'pant')
+        ]);
+
+        const topSg = topRes?.structuredGarment || null;
+        const botSg = botRes?.structuredGarment || null;
+        const topName = topSg?.subcategory
+          ? topSg.subcategory.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+          : 'Extracted Top';
+        const botName = botSg?.subcategory
+          ? botSg.subcategory.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+          : 'Extracted Bottoms';
+
         items = [
           {
             id: 'decomp_custom_shirt_' + Date.now(),
-            name: 'Custom Tailored Top',
+            name: topName,
             category: 'Shirts',
             drawer: 'Shirts Drawer',
-            color: 'Neutral Blend',
-            colorHex: '#94A3B8',
-            cutout: 'assets/navy_shirt.jpg'
+            color: topRes?.hdColor?.hex || '#243242',
+            colorHex: topRes?.hdColor?.hex || '#243242',
+            hdColor: topRes?.hdColor || null,
+            structuredGarment: topSg,
+            patternSwatch: topRes?.patternSwatch || null,
+            cutout: topRes?.dataUrl || customUploadedImageUrl,
+            isUserUploaded: true
           },
           {
             id: 'decomp_custom_pant_' + Date.now(),
-            name: 'Custom Tailored Trousers',
+            name: botName,
             category: 'Pants',
             drawer: 'Pants Drawer',
-            color: 'Charcoal',
-            colorHex: '#334155',
-            cutout: 'assets/beige_chinos.jpg'
-          },
-          {
-            id: 'decomp_custom_shoe_' + Date.now(),
-            name: 'Custom Footwear',
-            category: 'Shoes',
-            drawer: 'Shoes Drawer',
-            color: 'White',
-            colorHex: '#FFFFFF',
-            cutout: 'assets/white_sneakers.jpg'
+            color: botRes?.hdColor?.hex || '#334155',
+            colorHex: botRes?.hdColor?.hex || '#334155',
+            hdColor: botRes?.hdColor || null,
+            structuredGarment: botSg,
+            patternSwatch: botRes?.patternSwatch || null,
+            cutout: botRes?.dataUrl || customUploadedImageUrl,
+            isUserUploaded: true
           }
         ];
       } else {
@@ -8966,6 +10788,7 @@
         }));
       }
 
+      if (overlay) overlay.classList.add('hidden');
       currentDecomposedList = items;
 
       if (grid) {
@@ -8987,7 +10810,7 @@
       }
 
       showToast(`⚡ Separated ${items.length} garments into distinct categories!`);
-    }, 550);
+    }, 200);
   }
 
   function saveAllDecomposedGarments() {
@@ -8996,12 +10819,16 @@
     const newWardrobeItems = currentDecomposedList.map(item => ({
       id: item.id,
       name: item.name,
-      category: item.category,
+      category: item.category === 'Pants' ? 'Bottoms' : (item.category === 'Shoes' ? 'Shoes' : 'Tops'),
       photo: item.cutout,
       photoFront: item.cutout,
+      patternSwatch: item.patternSwatch || null,
+      structuredGarment: item.structuredGarment || null,
+      hdColor: item.hdColor || null,
+      isUserUploaded: !!(item.isUserUploaded || String(item.cutout || '').startsWith('data:')),
       condition: 'clean',
-      fit: 'Regular',
-      color: item.color
+      fit: item.structuredGarment?.fit || 'regular',
+      color: item.hdColor?.intHex || item.colorHex || item.color
     }));
 
     if (typeof addBatchClothesToWardrobe === 'function') {
@@ -9247,24 +11074,50 @@
   function handleHardwareBack() {
     const d = document;
 
-    // 1. If Exit Call Slider Modal is open, dismiss it
+    // 1. If Exit Call Slider Modal is already open, pressing back again immediately exits the app!
     const exitModal = d.getElementById('exitCallSliderModal');
     if (exitModal && !exitModal.classList.contains('hidden')) {
-      dismissExitCallModal();
-      return 'handled';
+      exitAppConfirmed();
+      return 'exit';
     }
 
     // 2. Dismiss any open modals, sheets, drawers, or cards
     const dismissChecks = [
+      // Mannequin quick picker card & backdrop
+      { sel: '#mannequinQuickPickerCard.visible, #mannequinQuickPickerCard:not(.hidden)', fn: () => { if (app.closeMannequinQuickPicker) app.closeMannequinQuickPicker(); } },
+      // Studio Wardrobe Sheet, Vanity Sheet, Review Modal, Garment Change Modal & Daily Looks Drawer
+      { sel: '#serenWardrobeSheet:not(.hidden)', fn: () => { if (app.serenToggleWardrobe) app.serenToggleWardrobe(false); } },
+      { sel: '#serenVanitySheet:not(.hidden)', fn: () => { if (app.serenCloseVanity) app.serenCloseVanity(); } },
+      { sel: '#serenReviewModal:not(.hidden)', fn: () => { if (app.serenCloseReview) app.serenCloseReview(); } },
+      { sel: '#recChangeGarmentModal:not(.hidden)', fn: () => { if (app.closeChangeGarmentModal) app.closeChangeGarmentModal(); } },
+      { sel: '#dailyLooksDrawer:not(.hidden)', fn: () => { if (app.serenToggleDailyLooks) app.serenToggleDailyLooks(false); } },
+      // Vanity Drawer
+      { sel: '#vanityDrawer:not(.hidden)', fn: () => { if (app.serenCloseVanity) app.serenCloseVanity(); } },
+      // Clothing capture & review modals
+      { sel: '#clothingCaptureReviewModal:not(.hidden)', fn: () => { const m = d.getElementById('clothingCaptureReviewModal'); if (m) m.classList.add('hidden'); } },
+      { sel: '#clothingCaptureCameraModal:not(.hidden)', fn: () => { if (app.closeClothingCamera) app.closeClothingCamera(); else { const m = d.getElementById('clothingCaptureCameraModal'); if (m) m.classList.add('hidden'); } } },
+      { sel: '#clothingCaptureMenuModal:not(.hidden)', fn: () => { const m = d.getElementById('clothingCaptureMenuModal'); if (m) m.classList.add('hidden'); } },
+      // Zoomed cards and drawers
       { sel: '.w-zoomed-card.active, #wZoomedCard.active', fn: () => { if (window.closeWardrobeZoom) window.closeWardrobeZoom(); } },
       { sel: '.pw-zoomed-card.pw-zoomed-card--visible', fn: () => { const b = d.querySelector('.pw-zoomed-close'); if (b) b.click(); } },
       { sel: '.pw-drawer:not(.pw-drawer--hidden)', fn: () => { const b = d.querySelector('.pw-close-btn'); if (b) b.click(); } },
       { sel: '#mannequinDropdownMenu.open, #atmosphereDropdownMenu.open, #mannequinDropdownMenu.show, #atmosphereDropdownMenu.show', fn: () => { if (app.toggleMannequinDropdown) app.toggleMannequinDropdown(false); if (app.toggleAtmosphereDropdown) app.toggleAtmosphereDropdown(false); } },
       { sel: '.seren-sheet-backdrop:not(.hidden)', fn: () => { if (app.closeSerenSheets) app.closeSerenSheets(); else { const s = d.querySelector('.seren-sheet-backdrop:not(.hidden)'); if (s) s.classList.add('hidden'); } } },
-      { sel: '.streak-modal-backdrop:not(.hidden), .sub-modal-backdrop:not(.hidden)', fn: () => { const b = d.querySelector('.streak-modal-backdrop:not(.hidden) .streak-modal-close, .sub-modal-backdrop:not(.hidden) .sub-modal-close'); if (b) b.click(); } },
-      { sel: '.planner-modal-backdrop:not(.hidden)', fn: () => { if (app.closePlannerOutfitModal) app.closePlannerOutfitModal(); } },
-      { sel: '.condition-modal-backdrop:not(.hidden)', fn: () => { const b = d.getElementById('itemConditionModal'); if (b) b.classList.add('hidden'); } },
-      { sel: '.ai-extractor-modal-backdrop:not(.hidden)', fn: () => { if (app.closeAiExtractorModal) app.closeAiExtractorModal(); } }
+      // Streak details, memories & calendar modals
+      { sel: '#memoryDetailModal:not(.hidden)', fn: () => { const m = d.getElementById('memoryDetailModal'); if (m) m.classList.add('hidden'); } },
+      { sel: '#outfitMemoriesModal:not(.hidden)', fn: () => { const m = d.getElementById('outfitMemoriesModal'); if (m) m.classList.add('hidden'); } },
+      { sel: '#photoExportModal:not(.hidden)', fn: () => { const m = d.getElementById('photoExportModal'); if (m) m.classList.add('hidden'); } },
+      { sel: '#missedStreakModal:not(.hidden)', fn: () => { const m = d.getElementById('missedStreakModal'); if (m) m.classList.add('hidden'); } },
+      { sel: '#streakDetailsModal:not(.hidden), .streak-modal-backdrop:not(.hidden), .sub-modal-backdrop:not(.hidden)', fn: () => { if (app.closeStreakModal) app.closeStreakModal(); const b = d.querySelector('.streak-modal-backdrop:not(.hidden) .streak-modal-close, .sub-modal-backdrop:not(.hidden) .sub-modal-close'); if (b) b.click(); } },
+      { sel: '#weeklyCalendarModal:not(.hidden)', fn: () => { const m = d.getElementById('weeklyCalendarModal'); if (m) m.classList.add('hidden'); } },
+      { sel: '.planner-modal-backdrop:not(.hidden), #plannerOutfitModal:not(.hidden)', fn: () => { if (app.closePlannerOutfitModal) app.closePlannerOutfitModal(); } },
+      { sel: '#outfitCameraModal:not(.hidden)', fn: () => { if (app.closeCameraModal) app.closeCameraModal(); } },
+      { sel: '#memoriesModal:not(.hidden)', fn: () => { if (app.closeMemoriesModal) app.closeMemoriesModal(); } },
+      { sel: '#clothingCameraModal:not(.hidden)', fn: () => { if (app.closeClothingCamera) app.closeClothingCamera(); } },
+      { sel: '#userFaceModal:not(.hidden)', fn: () => { if (app.closeUserFaceModal) app.closeUserFaceModal(); } },
+      { sel: '.condition-modal-backdrop:not(.hidden), #itemConditionModal:not(.hidden)', fn: () => { const b = d.getElementById('itemConditionModal'); if (b) b.classList.add('hidden'); } },
+      { sel: '#fashnTryOnModal:not(.hidden)', fn: () => { if (app.closeFashnTryOnModal) app.closeFashnTryOnModal(); } },
+      { sel: '.ai-extractor-modal-backdrop:not(.hidden), #aiGarmentExtractorModal:not(.hidden)', fn: () => { if (app.closeAiExtractorModal) app.closeAiExtractorModal(); if (app.closeAiGarmentExtractorModal) app.closeAiGarmentExtractorModal(); } }
     ];
 
     for (let i = 0; i < dismissChecks.length; i++) {
@@ -9274,23 +11127,337 @@
       }
     }
 
-    // 3. Sub-screen navigation: go back to previous screen or back to today
-    if (state.currentScreen !== 'today') {
+    // 3. On auth/welcome screens, ask to exit rather than bypassing into studio
+    if (state.currentScreen === 'welcome' || state.currentScreen === 'signin') {
+      showExitCallModal();
+      return 'handled';
+    }
+
+    // 4. Sub-screen navigation: pop history without re-pushing currentScreen (prevents back-button loop)
+    if (state.currentScreen && state.currentScreen !== 'today') {
       let prev = _navigationHistory.pop();
       while (prev && (prev === state.currentScreen || prev === 'welcome' || prev === 'signin')) {
         prev = _navigationHistory.pop();
       }
-      if (prev) {
-        goToScreen(prev);
+      if (prev && prev !== 'welcome' && prev !== 'signin') {
+        goToScreen(prev, { skipHistory: true });
       } else {
-        goToScreen('today');
+        goToScreen('today', { skipHistory: true });
       }
       return 'handled';
     }
 
-    // 4. On Home/Today screen: Show Two-Way Call Exit Slider
+    // 5. On Home/Today screen: Show Two-Way Call Exit Slider
     showExitCallModal();
     return 'handled';
+  }
+
+  // =========================================================================
+  // FASHN VTON v1.5 PHOTOREALISTIC PIXEL-SPACE TRY-ON CONTROLLER
+  // =========================================================================
+  const fashnVtonState = {
+    client: null,
+    personImage: null,
+    garmentImage: 'assets/navy_shirt.jpg',
+    garmentName: 'Navy shirt',
+    category: 'tops',
+    subcategory: 'shirt',
+    garmentPhotoType: 'flat-lay',
+    imageContext: null,
+    numTimesteps: 30,
+    resultImage: null,
+    isRunning: false
+  };
+
+  function getFashnClient() {
+    if (!fashnVtonState.client && window.WoobiTryOn && typeof window.WoobiTryOn.createFashnVtonClient === 'function') {
+      fashnVtonState.client = window.WoobiTryOn.createFashnVtonClient();
+    }
+    return fashnVtonState.client;
+  }
+
+  let _hunyuan3DClient = null;
+  function getHunyuan3DClient() {
+    if (!_hunyuan3DClient && window.WoobiTryOn && typeof window.WoobiTryOn.createHunyuan3DClient === 'function') {
+      _hunyuan3DClient = window.WoobiTryOn.createHunyuan3DClient();
+    }
+    return _hunyuan3DClient;
+  }
+
+  let _openTryOnClient = null;
+  function getOpenTryOnClient() {
+    if (!_openTryOnClient && window.WoobiTryOn && typeof window.WoobiTryOn.createOpenTryOnClient === 'function') {
+      _openTryOnClient = window.WoobiTryOn.createOpenTryOnClient();
+    }
+    return _openTryOnClient;
+  }
+
+  async function generateHunyuan3DGarment(params = {}) {
+    const client = getHunyuan3DClient();
+    if (!client) return { success: false, error: 'Hunyuan3DClient not initialized' };
+    return client.generate3DGarment(params);
+  }
+
+  async function invokeOpenTryOn(params = {}) {
+    const client = getOpenTryOnClient();
+    if (!client) return { success: false, error: 'OpenTryOnClient not initialized' };
+    return client.invokeModel(params);
+  }
+
+  async function refreshFashnStatusBadge() {
+    const badge = document.getElementById('fashnEngineStatusBadge');
+    const client = getFashnClient();
+    if (!badge) return;
+    if (!client) {
+      badge.textContent = '✨ FASHN VTON v1.5 · Initializing...';
+      return;
+    }
+    const res = await client.getStatus();
+    if (res && res.success && res.data) {
+      const prov = res.data.activeProvider;
+      const label = prov === 'local-python'
+        ? `Local PyTorch (${res.data.providers['local-python'].device})`
+        : (prov === 'fashn-api' ? 'FASHN Cloud API' : 'HuggingFace ZeroGPU');
+      badge.textContent = `✨ FASHN VTON v1.5 · ${label}`;
+    } else {
+      badge.textContent = '✨ FASHN VTON v1.5 · Configure Backend URL';
+    }
+  }
+
+  function _syncFashnPillGroup(groupId, activeVal) {
+    const grp = document.getElementById(groupId);
+    if (!grp) return;
+    grp.querySelectorAll('.fashn-opt-pill').forEach((btn) => {
+      btn.classList.toggle('active', String(btn.dataset.val) === String(activeVal));
+    });
+  }
+
+  function openFashnTryOnModal(presetItem = null) {
+    const modal = document.getElementById('fashnTryOnModal');
+    if (!modal) return;
+    const menu = document.getElementById('mannequinDropdownMenu');
+    if (menu) menu.classList.remove('show');
+
+    // Pre-populate garment from preset item or currently equipped wardrobe top
+    const activeTopName = state.activeLook?.top || 'Navy shirt';
+    const item = presetItem
+      || (Array.isArray(WARDROBE_ITEMS) ? WARDROBE_ITEMS.find(i => i.name === activeTopName) : null)
+      || (Array.isArray(WARDROBE_ITEMS) ? WARDROBE_ITEMS[0] : null);
+
+    const client = getFashnClient();
+    if (item) {
+      fashnVtonState.garmentImage = item.photoFront || item.photo || 'assets/navy_shirt.jpg';
+      fashnVtonState.garmentName = item.name || 'Garment';
+      fashnVtonState.subcategory = item.structuredGarment?.subcategory || item.category || '';
+      fashnVtonState.imageContext = item.structuredGarment?.imageContext || null;
+      fashnVtonState.category = client
+        ? client.mapCategory(item.category || 'tops', fashnVtonState.subcategory)
+        : 'tops';
+      fashnVtonState.garmentPhotoType =
+        fashnVtonState.imageContext?.photo_mode === 'worn_by_person' ? 'model' : 'flat-lay';
+    }
+
+    // Default person preview to clean Studio 3D mannequin snapshot if no custom person uploaded yet
+    if (!fashnVtonState.personImage && client) {
+      const snap = client.captureStudioMannequinSnapshot();
+      if (snap) fashnVtonState.personImage = snap;
+    }
+
+    const gImg = document.getElementById('fashnGarmentImg');
+    if (gImg && fashnVtonState.garmentImage) gImg.src = fashnVtonState.garmentImage;
+
+    const pImg = document.getElementById('fashnPersonImg');
+    const pPh = document.getElementById('fashnPersonPlaceholder');
+    if (pImg && fashnVtonState.personImage) {
+      pImg.src = fashnVtonState.personImage;
+      pImg.classList.remove('hidden');
+      if (pPh) pPh.classList.add('hidden');
+    }
+
+    _syncFashnPillGroup('fashnCatGroup', fashnVtonState.category);
+    _syncFashnPillGroup('fashnPhotoTypeGroup', fashnVtonState.garmentPhotoType);
+    _syncFashnPillGroup('fashnStepsGroup', fashnVtonState.numTimesteps);
+
+    modal.classList.remove('hidden');
+    refreshFashnStatusBadge();
+  }
+
+  function openModalGarmentInFashn() {
+    const itemId = state.activeEditingItemId;
+    const item = WARDROBE_ITEMS.find(i => i.id === itemId)
+      || (state.wardrobe && state.wardrobe.find(i => i.id === itemId))
+      || null;
+    closeConditionModal();
+    openFashnTryOnModal(item);
+  }
+
+  function closeFashnTryOnModal() {
+    const modal = document.getElementById('fashnTryOnModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function captureMannequinForFashn() {
+    const client = getFashnClient();
+    if (!client) return;
+    const snap = client.captureStudioMannequinSnapshot();
+    if (!snap) {
+      showToast('Could not capture 3D mannequin snapshot. Please upload a photo instead.');
+      return;
+    }
+    fashnVtonState.personImage = snap;
+    const pImg = document.getElementById('fashnPersonImg');
+    const pPh = document.getElementById('fashnPersonPlaceholder');
+    if (pImg) {
+      pImg.src = snap;
+      pImg.classList.remove('hidden');
+    }
+    if (pPh) pPh.classList.add('hidden');
+    showToast('📸 Captured 3D Studio Mannequin photo for FASHN VTON v1.5');
+  }
+
+  function handleFashnPersonFile(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      fashnVtonState.personImage = e.target.result;
+      const pImg = document.getElementById('fashnPersonImg');
+      const pPh = document.getElementById('fashnPersonPlaceholder');
+      if (pImg) {
+        pImg.src = fashnVtonState.personImage;
+        pImg.classList.remove('hidden');
+      }
+      if (pPh) pPh.classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleFashnGarmentFile(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      fashnVtonState.garmentImage = e.target.result;
+      const gImg = document.getElementById('fashnGarmentImg');
+      if (gImg) gImg.src = fashnVtonState.garmentImage;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function setFashnCategory(val, btn) {
+    fashnVtonState.category = val || 'tops';
+    _syncFashnPillGroup('fashnCatGroup', fashnVtonState.category);
+  }
+
+  function setFashnPhotoType(val, btn) {
+    fashnVtonState.garmentPhotoType = val || 'flat-lay';
+    _syncFashnPillGroup('fashnPhotoTypeGroup', fashnVtonState.garmentPhotoType);
+  }
+
+  function setFashnSteps(steps, btn) {
+    fashnVtonState.numTimesteps = Number(steps) || 30;
+    _syncFashnPillGroup('fashnStepsGroup', fashnVtonState.numTimesteps);
+  }
+
+  function updateFashnCompareSlider(val) {
+    const pct = Math.max(0, Math.min(100, Number(val)));
+    const afterImg = document.getElementById('fashnAfterImg');
+    const divider = document.getElementById('fashnCompareDivider');
+    if (afterImg) afterImg.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    if (divider) divider.style.left = `${pct}%`;
+  }
+
+  async function runFashnVtonTryOn() {
+    if (fashnVtonState.isRunning) return;
+    const client = getFashnClient();
+    if (!client) {
+      showToast('FASHN VTON client module is still loading...');
+      return;
+    }
+    if (!fashnVtonState.personImage) {
+      captureMannequinForFashn();
+    }
+    if (!fashnVtonState.personImage || !fashnVtonState.garmentImage) {
+      showToast('Please select both a Person photo and a Garment image.');
+      return;
+    }
+
+    const runBtn = document.getElementById('btnRunFashnVton');
+    const loadingBox = document.getElementById('fashnLoadingBox');
+    const resultSec = document.getElementById('fashnResultSection');
+    const segFreeCheck = document.getElementById('fashnSegFreeCheck');
+
+    fashnVtonState.isRunning = true;
+    if (runBtn) {
+      runBtn.disabled = true;
+      runBtn.textContent = 'Running FASHN VTON v1.5...';
+    }
+    if (loadingBox) loadingBox.classList.remove('hidden');
+    if (resultSec) resultSec.classList.add('hidden');
+
+    try {
+      const res = await client.runTryOn({
+        personImage: fashnVtonState.personImage,
+        garmentImage: fashnVtonState.garmentImage,
+        category: fashnVtonState.category,
+        subcategory: fashnVtonState.subcategory,
+        garmentPhotoType: fashnVtonState.garmentPhotoType,
+        imageContext: fashnVtonState.imageContext,
+        numTimesteps: fashnVtonState.numTimesteps,
+        segmentationFree: segFreeCheck ? segFreeCheck.checked : true
+      });
+
+      const payload = res && res.data ? res.data : res;
+      if (res && res.success && payload && payload.image) {
+        fashnVtonState.resultImage = payload.image;
+        const beforeEl = document.getElementById('fashnBeforeImg');
+        const afterEl = document.getElementById('fashnAfterImg');
+        const metaEl = document.getElementById('fashnResultMeta');
+        const sliderEl = document.getElementById('fashnCompareSlider');
+        if (beforeEl) beforeEl.src = fashnVtonState.personImage;
+        if (afterEl) afterEl.src = payload.image;
+        if (metaEl) metaEl.textContent = `${payload.provider} · ${((payload.elapsedMs || 0) / 1000).toFixed(1)}s`;
+        if (sliderEl) sliderEl.value = 100;
+        updateFashnCompareSlider(100);
+        if (resultSec) resultSec.classList.remove('hidden');
+        showToast('✨ FASHN VTON v1.5 Try-On Complete!');
+      } else {
+        showToast(res?.error || 'Try-On failed. Ensure Woobi backend is running.');
+      }
+    } catch (err) {
+      showToast(`Try-On error: ${err.message}`);
+    } finally {
+      fashnVtonState.isRunning = false;
+      if (loadingBox) loadingBox.classList.add('hidden');
+      if (runBtn) {
+        runBtn.disabled = false;
+        runBtn.textContent = '✨ Generate Photorealistic Try-On';
+      }
+    }
+  }
+
+  function saveFashnResultToLooks() {
+    if (!fashnVtonState.resultImage) return;
+    if (typeof savedLooksManager !== 'undefined' && savedLooksManager.saveLook) {
+      savedLooksManager.saveLook({
+        name: `AI Try-On: ${fashnVtonState.garmentName || 'Look'}`,
+        top: fashnVtonState.category === 'tops' ? fashnVtonState.garmentName : undefined,
+        bottom: fashnVtonState.category === 'bottoms' ? fashnVtonState.garmentName : undefined,
+        previewImage: fashnVtonState.resultImage,
+        engine: 'fashn-vton-1.5'
+      });
+    }
+    showToast('💾 Saved AI Try-On look to your Lookbook!');
+  }
+
+  function downloadFashnResult() {
+    if (!fashnVtonState.resultImage) return;
+    const a = document.createElement('a');
+    a.href = fashnVtonState.resultImage;
+    a.download = `woobi-fashn-v15-${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   // Expose public API to window for inline HTML onclick handlers
@@ -9308,6 +11475,8 @@
     saveForLater,
     toggleBookmarkCurrent,
     toggleStyleChoice,
+    handleCreateAccount,
+    saveStylePreferencesAndContinue,
     simulateUpload,
     saveReviewedItem,
     filterWardrobeCategory,
@@ -9365,6 +11534,9 @@
     confirmDeleteAccount,
 
     // AI Stylist API
+    switchStylistTab,
+    sendSerenChatMessage,
+    handleSerenChatSubmit,
     selectStylistOption,
     generateStylistOutfit,
     regenerateAIOutfit,
@@ -9389,6 +11561,40 @@
     selectModalCondition,
     selectModalFit,
     saveModalConditionChanges,
+    deleteCurrentModalGarment,
+
+    // FASHN VTON v1.5 Photorealistic AI Try-On API
+    openFashnTryOnModal,
+    openModalGarmentInFashn,
+    closeFashnTryOnModal,
+    captureMannequinForFashn,
+    handleFashnPersonFile,
+    handleFashnGarmentFile,
+    setFashnCategory,
+    setFashnPhotoType,
+    setFashnSteps,
+    updateFashnCompareSlider,
+    runFashnVtonTryOn,
+    saveFashnResultToLooks,
+    downloadFashnResult,
+
+    // Community Looks & Fit-Check Feed API
+    renderCommunityFeed,
+    filterCommunityTab,
+    likeCommunityPost,
+    saveCommunityPost,
+    openShareFitModal,
+    closeShareFitModal,
+    submitCommunityPost,
+
+    // Fashion Categories & Taxonomy Exploration API
+    switchExploreCat,
+    renderExploreSubcats,
+    selectExploreSubcat,
+    onExploreSearch,
+    renderExploreGrid,
+    tryOnExploreItem,
+    addExploreItemToWardrobe,
 
     // Sérén 3D Virtual Studio API
     initVirtualStudio,
@@ -9404,6 +11610,10 @@
     selectRecommendationDate,
     renderDailyRecommendationCard,
     tryOnRecommendedOutfit,
+    tryOnSpecificOutfit,
+    likeRecommendedOutfit,
+    saveRecommendedOutfit,
+    openCustomBuilderWithOutfit,
     openChangeGarmentModal,
     closeChangeGarmentModal,
     selectReplacementGarment,
@@ -9587,10 +11797,14 @@
     // Masterpiece Interactive Wardrobe API
     wardrobeOpenZoom,
     wardrobeCloseZoom,
+    deleteWardrobeItem,
+    confirmDeleteCurrentWardrobeItem,
     wardrobeStartDrag,
     wardrobeQuickEquip,
     wardrobeViewOnStudio,
     wardrobeEquipToMannequin,
+    wardrobeEquipById,
+    wardrobeEquipAndShowStudio,
     toggleItemCondition,
 
     // 3D Studio Direct Wardrobe Drag API
@@ -9618,6 +11832,7 @@
     openBodyPartWardrobeCard,
     selectQuickPickerGarment,
     closeMannequinQuickPicker,
+    handlePickerBackdropClick,
     pickerGoNext,
     pickerGoPrev,
     toggleWearCurrentHeroItem,
@@ -9634,7 +11849,13 @@
     handleHardwareBack,
     showExitCallModal,
     dismissExitCallModal,
-    exitAppConfirmed
+    exitAppConfirmed,
+
+    // Hunyuan3D-2.1 & OpenTryOn Resilient AI API
+    getHunyuan3DClient,
+    getOpenTryOnClient,
+    generateHunyuan3DGarment,
+    invokeOpenTryOn
   };
 
   window.app = Object.assign(window.app || {}, appExports);

@@ -136,21 +136,7 @@ export class MirrorReflection {
     }
 
     if (this.renderTarget) {
-      const isMobile = typeof navigator !== 'undefined' && (
-        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-        (typeof window !== 'undefined' && window.innerWidth <= 768)
-      );
-
-      if (isMobile) {
-        // On mobile devices, avoid empty unrendered black WebGLRenderTarget.
-        // Use the luminous Parisian boutique mirror material so it is never black!
-        const boutiqueMat = VanityMaterials.createMirrorMaterial(THREE, null);
-        mesh.material = boutiqueMat;
-        this.mirrorMaterial = boutiqueMat;
-        return;
-      }
-
-      if (!isMobile && THREE && typeof THREE.ShaderMaterial !== 'undefined') {
+      if (THREE && typeof THREE.ShaderMaterial !== 'undefined') {
         try {
           const reflectorShader = {
             uniforms: {

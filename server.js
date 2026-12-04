@@ -32,7 +32,7 @@ function loadEnv() {
 }
 loadEnv();
 
-const PORTS = [5173, 8085, 8080, 5000, 3000];
+const PORTS = [8080, 8085, 5173, 5000, 3000];
 const BASE_DIR = __dirname;
 
 const MIME_TYPES = {
@@ -146,17 +146,22 @@ const server = http.createServer(async (req, res) => {
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const etag = `W/"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`;
 
-    const isAppCode = (ext === '.html' || ext === '.js' || ext === '.css');
+    const isAppCode = (ext === '.html' || ext === '.js' || ext === '.css' || ext === '.glb' || ext === '.gltf');
     const cacheHeader = isAppCode
-      ? 'no-cache'
+      ? 'no-cache, no-store, must-revalidate'
       : 'public, max-age=86400, stale-while-revalidate=604800';
 
     if (req.headers['if-none-match'] === etag) {
-      res.writeHead(304, {
+      const respHeaders = {
         'ETag': etag,
         'Access-Control-Allow-Origin': '*',
         'Cache-Control': cacheHeader
-      });
+      };
+      if (isAppCode) {
+        respHeaders['Pragma'] = 'no-cache';
+        respHeaders['Expires'] = '0';
+      }
+      res.writeHead(304, respHeaders);
       return res.end();
     }
 
@@ -167,6 +172,10 @@ const server = http.createServer(async (req, res) => {
       'Last-Modified': stats.mtime.toUTCString(),
       'Cache-Control': cacheHeader
     };
+    if (isAppCode) {
+      headers['Pragma'] = 'no-cache';
+      headers['Expires'] = '0';
+    }
 
     if (req.method === 'HEAD') {
       res.writeHead(200, headers);

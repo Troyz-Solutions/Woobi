@@ -149,6 +149,7 @@ export class StudioFeatures {
   }
 
   setAvatarModel(avatarModel) {
+    this.avatarModel = avatarModel;
     if (this.tryOn) this.tryOn.setAvatarModel(avatarModel);
     if (this.customizer) this.customizer.setAvatarModel(avatarModel);
     if (this.animations) this.animations.setAvatarModel(avatarModel);

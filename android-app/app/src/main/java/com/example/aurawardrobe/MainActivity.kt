@@ -60,8 +60,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "WoobiWebView"
-        private const val LIGHT_BG = "#FAF9F6"
-        private const val DARK_BG = "#161815"
+        private const val SPLASH_BG = "#FAF6EF"
+        private const val LIGHT_BG = "#FAF6EF"
+        private const val DARK_BG = "#140E11"
     }
 
     class AndroidThemeBridge(private val activity: MainActivity) {
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = !isSystemDark
             isAppearanceLightNavigationBars = !isSystemDark
         }
-        val initBg = Color.parseColor(if (isSystemDark) DARK_BG else LIGHT_BG)
+        val initBg = Color.parseColor(SPLASH_BG)
         window.decorView.setBackgroundColor(initBg)
 
         // Request runtime Camera permission if needed for taking photos
@@ -321,15 +322,17 @@ class MainActivity : ComponentActivity() {
                     })();
                 """.trimIndent()
                 wv.evaluateJavascript(backJs) { result ->
+                    if (result != null && result.contains("exit")) {
+                        finishAffinity()
+                        return@evaluateJavascript
+                    }
                     if (result != null && result.contains("handled")) {
                         return@evaluateJavascript
                     }
                     if (wv.canGoBack()) {
                         wv.goBack()
                     } else {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                        isEnabled = true
+                        finishAffinity()
                     }
                 }
             }
@@ -348,17 +351,21 @@ class MainActivity : ComponentActivity() {
                 })();
             """.trimIndent()
             wv.evaluateJavascript(backJs) { result ->
+                if (result != null && result.contains("exit")) {
+                    finishAffinity()
+                    return@evaluateJavascript
+                }
                 if (result != null && result.contains("handled")) {
                     return@evaluateJavascript
                 }
                 if (wv.canGoBack()) {
                     wv.goBack()
                 } else {
-                    super@MainActivity.onBackPressed()
+                    finishAffinity()
                 }
             }
         } else {
-            super.onBackPressed()
+            finishAffinity()
         }
     }
 

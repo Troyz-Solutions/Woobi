@@ -14,6 +14,8 @@ export class VanityLighting {
 
   init(THREE, parentGroup) {
     if (!THREE || !parentGroup || typeof THREE.PointLight === 'undefined') return;
+    const isMobile = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (typeof window !== 'undefined' && window.innerWidth <= 768));
+    if (isMobile) return;
 
     this.light = new THREE.PointLight(this.color, this.baseIntensity, this.distance);
     this.light.position.set(0, 0, 0.25);

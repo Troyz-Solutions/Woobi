@@ -48,10 +48,10 @@ export const CAMERA_PRESETS = {
   },
   MANNEQUIN_FULL_BODY_FIT: {
     name: 'MANNEQUIN_FULL_BODY_FIT',
-    position: { x: 0.55, y: 1.25, z: 4.85 },
-    target: { x: 0.55, y: 0.72, z: -0.15 },
+    position: { x: 0.0, y: 1.25, z: 3.75 },
+    target: { x: 0.0, y: 0.46, z: 0.0 },
     fovLandscape: 38,
-    fovPortrait: 48
+    fovPortrait: 52
   }
 };
 

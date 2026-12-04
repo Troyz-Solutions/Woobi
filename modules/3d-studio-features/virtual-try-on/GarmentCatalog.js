@@ -342,6 +342,7 @@ export function registerDynamicGarment(garmentData) {
     }
   }
 
+  const sg = garmentData.structuredGarment || null;
   const record = {
     id,
     name: garmentData.name || 'Custom Garment',
@@ -350,11 +351,22 @@ export function registerDynamicGarment(garmentData) {
     photo: garmentData.photoFront || garmentData.photo || garmentData.textureUrl || null,
     photoFront: garmentData.photoFront || garmentData.photo || null,
     photoBack: garmentData.photoBack || null,
+    patternSwatch: garmentData.patternSwatch || null,
     hdColor: garmentData.hdColor || null,
+    structuredGarment: sg,
+    fit: garmentData.fit || sg?.fit || null,
+    sleeveType: garmentData.sleeveType || sg?.sleeve_type || null,
+    collarType: garmentData.collarType || sg?.collar_type || null,
+    subcategory: garmentData.subcategory || sg?.subcategory || null,
+    silhouette: garmentData.silhouette || sg?.silhouette || null,
+    material: garmentData.material || sg?.material_appearance || null,
     textureUrl: garmentData.photoFront || garmentData.photo || garmentData.textureUrl || null,
     roughness: garmentData.roughness !== undefined ? garmentData.roughness : 0.65,
     metalness: garmentData.metalness !== undefined ? garmentData.metalness : 0.04,
     layer: garmentData.layer || 1,
+    isUserUploaded: garmentData.isUserUploaded !== undefined
+      ? !!garmentData.isUserUploaded
+      : !!(garmentData.photoFront || garmentData.photo || garmentData.isUploaded),
     isUploaded: true
   };
 

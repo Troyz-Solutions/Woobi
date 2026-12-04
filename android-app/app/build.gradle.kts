@@ -11,8 +11,8 @@ android {
         applicationId = "com.woobi.fashion"
         minSdk = 24
         targetSdk = 36
-        versionCode = 20
-        versionName = "2.0.0"
+        versionCode = 47
+        versionName = "2.0.27"
         ndk {
             debugSymbolLevel = "FULL"
         }
@@ -101,3 +101,16 @@ dependencies {
   // WebKit AssetLoader for offline local https:// asset serving & ES module support
   implementation("androidx.webkit:webkit:1.12.1")
 }
+
+
+
+
+
+
+
+
+
+
+
+
+

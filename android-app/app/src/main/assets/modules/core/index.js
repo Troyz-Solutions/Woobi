@@ -22,7 +22,8 @@ import {
   pruneDisconnectedBackgroundDebris,
   calculateGarmentOrientation,
   neutralizeCreaseShadows,
-  detectGarmentCreasesAndAlignment
+  detectGarmentCreasesAndAlignment,
+  extractStructuredGarment
 } from './capture/ClothingSegmentation.js';
 import { toastService } from './shared-ui/ToastService.js';
 import { modalService } from './shared-ui/ModalService.js';
@@ -101,6 +102,7 @@ export const CoreContract = {
     removeBackgroundOnDevice: (imgData, opt) => removeBackgroundOnDevice(imgData, opt),
     processCanvasGarment: (canvas, opt) => processCanvasGarment(canvas, opt),
     extractExactHDColor: (imgData, mask) => extractExactHDColor(imgData, mask),
+    extractStructuredGarment: (imgData, mask, opt) => extractStructuredGarment(imgData, mask, opt),
     detectGarmentCreasesAndAlignment: (imgData, mask) => detectGarmentCreasesAndAlignment(imgData, mask),
     neutralizeCreaseShadows: (imgData, mask, opt) => neutralizeCreaseShadows(imgData, mask, opt),
     pruneDisconnectedBackgroundDebris: (mask, w, h) => pruneDisconnectedBackgroundDebris(mask, w, h),

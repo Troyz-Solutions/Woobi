@@ -23,6 +23,8 @@ const testSuites = [
 
   // 2. 3D Studio Features Submodules (174 Tests)
   { name: 'Virtual Try-On (26 Tests)', path: 'modules/3d-studio-features/virtual-try-on/VirtualTryOn.test.js', isNodeTest: true },
+  { name: 'PBR Garment Texture Synthesizer (2 Tests)', path: 'modules/3d-studio-features/virtual-try-on/GarmentTextureSynthesizer.test.js', isNodeTest: true },
+  { name: '3D Image-Driven Garment Reconstructor (4 Tests)', path: 'modules/3d-studio-features/virtual-try-on/GarmentReconstructor3D.test.js', isNodeTest: true },
   { name: 'Garment Interactions (25 Tests)', path: 'modules/3d-studio-features/garment-interactions/GarmentInteractions.test.js', isNodeTest: true },
   { name: 'Outfit Recommendations (25 Tests)', path: 'modules/3d-studio-features/outfit-recommendations/RecommendationEngine.test.js', isNodeTest: true },
   { name: 'Daily AI Outfit Recommendation (17 Tests)', path: 'modules/3d-studio-features/outfit-recommendations/DailyRecommendation.test.js', isNodeTest: true },
@@ -55,6 +57,7 @@ const testSuites = [
   { name: 'Daily Outfit Streak & Memories State Engine (15 Tests)', path: 'modules/core/state/StreakState.test.js', isNodeTest: true },
   { name: 'Clothing Silhouette Capture & Slot Budgeting Engine (10 Tests)', path: 'modules/core/state/ClothingCaptureState.test.js', isNodeTest: true },
   { name: 'On-Device $0 Segmentation & Exact HD Color Engine (10 Tests)', path: 'modules/core/capture/ClothingSegmentation.test.js', isNodeTest: true },
+  { name: 'Garment Visual Attributes & Pattern Classifier (6 Tests)', path: 'modules/core/capture/GarmentAttributesExtractor.test.js', isNodeTest: true },
 
   // 6. Production User Journeys & End-to-End Flows (8 Tests)
   { name: 'Application User Journeys (8 Tests)', path: 'scripts/testing/test-user-journeys.js', isNodeTest: true },
@@ -71,7 +74,10 @@ const testSuites = [
   { name: 'Engine Harmony: End-to-End Orchestration', path: 'engine-harmony/tests/engine-harmony.test.js', isNodeTest: true },
 
   // 9. AI Digital Wardrobe Engine - Asynchronous SAM 2 & Scoring Heuristics
-  { name: 'AI Digital Wardrobe Engine (10 Tests)', path: 'modules/backend/wardrobe-ai/WardrobeAiEngine.test.js', isNodeTest: true }
+  { name: 'AI Digital Wardrobe Engine (10 Tests)', path: 'modules/backend/wardrobe-ai/WardrobeAiEngine.test.js', isNodeTest: true },
+  { name: 'FASHN VTON v1.5 Backend Orchestrator (5 Tests)', path: 'modules/backend/fashn-vton/FashnVtonService.test.js', isNodeTest: true },
+  { name: 'Hunyuan3D-2.1 3D & PBR Material Service (4 Tests)', path: 'modules/backend/hunyuan3d/Hunyuan3DService.test.js', isNodeTest: true },
+  { name: 'OpenTryOn Registry & Situation Router (3 Tests)', path: 'modules/backend/opentryon/OpenTryOnService.test.js', isNodeTest: true }
 ];
 
 console.log('======================================================');

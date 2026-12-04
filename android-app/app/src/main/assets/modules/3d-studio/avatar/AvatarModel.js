@@ -187,6 +187,7 @@ export class AvatarModel {
     this.avatarRoot.children.forEach((child) => {
       if (child.name !== 'AvatarFootContactShadow_Left' &&
           child.name !== 'AvatarFootContactShadow_Right' &&
+          !child.name.startsWith('hitbox_') &&
           child !== targetModel) {
         childrenToRemove.push(child);
       }

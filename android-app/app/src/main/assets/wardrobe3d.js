@@ -33,7 +33,8 @@
       this.height = options.height || 2.95;
       this.depth = options.depth || 0.65;
       this.panelThickness = options.panelThickness || 0.038;
-      this.enableLights = options.enableLights !== false;
+      const isMobileDevice = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (typeof window !== 'undefined' && window.innerWidth <= 768));
+      this.enableLights = options.enableLights !== undefined ? (options.enableLights && !isMobileDevice) : !isMobileDevice;
       this.ledIntensity = options.ledIntensity !== undefined ? options.ledIntensity : 1.0;
 
       this.group = new THREE.Group();

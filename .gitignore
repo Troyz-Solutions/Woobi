@@ -74,3 +74,5 @@ __pycache__/
 .chrome_cdp_profile*
 
 mapping.txt
+
+.chrome-temp-profile/

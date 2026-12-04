@@ -8,8 +8,17 @@ import { AuthService, createAuthService, AUTH_CONFIG, AUTH_ROLES, AUTH_EVENTS, A
 import { DatabaseService, createDatabaseService, DB_ENTITIES, DB_EVENTS, DatabaseContract } from './database/index.js';
 import { StorageService, createStorageService, STORAGE_CONSTRAINTS, STORAGE_EVENTS, StorageContract } from './storage/index.js';
 import { Router, createRouter, ApiController, createApiController, API_ROUTES, HTTP_STATUS, ApiContract } from './api/index.js';
+import { FashnVtonService, createFashnVtonService } from './fashn-vton/index.js';
+import { Hunyuan3DService, createHunyuan3DService } from './hunyuan3d/index.js';
+import { OpenTryOnService, createOpenTryOnService } from './opentryon/index.js';
 
 export {
+  FashnVtonService,
+  createFashnVtonService,
+  Hunyuan3DService,
+  createHunyuan3DService,
+  OpenTryOnService,
+  createOpenTryOnService,
   // Security
   SecurityService,
   createSecurityService,
@@ -69,13 +78,29 @@ export class BackendService {
     // 4. Storage Service
     this.storage = createStorageService(options.storage || {});
 
+    // 4B. FASHN VTON v1.5 Inference Orchestrator
+    this.fashnVton = createFashnVtonService(options.fashnVton || {});
+
+    // 4C. Tencent Hunyuan3D-2.1 Image-to-3D & PBR Material Orchestrator
+    this.hunyuan3D = createHunyuan3DService(options.hunyuan3D || {});
+
+    // 4D. OpenTryOn Unified Fashion AI Registry & Situation Router
+    this.openTryOn = createOpenTryOnService({
+      ...(options.openTryOn || {}),
+      fashnVton: this.fashnVton,
+      hunyuan3D: this.hunyuan3D
+    });
+
     // 5. REST Router & Controller
     this.router = createRouter();
     this.controller = createApiController(this.router, {
       security: this.security,
       auth: this.auth,
       database: this.db,
-      storage: this.storage
+      storage: this.storage,
+      fashnVton: this.fashnVton,
+      hunyuan3D: this.hunyuan3D,
+      openTryOn: this.openTryOn
     });
   }
 
@@ -238,6 +263,14 @@ export class ApiClient {
       method: 'POST',
       body: { data: dataUrlOrBuffer, filename }
     });
+  }
+
+  async getFashnVtonStatus() { return this.request(API_ROUTES.TRYON_V15_STATUS); }
+  async runFashnVton(payload) {
+    return this.request(API_ROUTES.TRYON_V15_RUN, { method: 'POST', body: payload });
+  }
+  async getFashnVtonJob(jobId) {
+    return this.request(`/api/tryon/v15/jobs/${encodeURIComponent(jobId)}`);
   }
 }
 

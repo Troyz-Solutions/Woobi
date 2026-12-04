@@ -765,8 +765,9 @@ export class VanityModel {
     proceduralClockGroup.add(rosette);
     this.disposables.push(hangerBaseGeo, hangerRingGeo, rosetteGeo);
 
-    // 9. Dedicated Clock Highlight Lighting
-    if (typeof THREE.PointLight !== 'undefined') {
+    // 9. Dedicated Clock Highlight Lighting (Desktop/High-End)
+    const isMobile = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (typeof window !== 'undefined' && window.innerWidth <= 768));
+    if (!isMobile && typeof THREE.PointLight !== 'undefined') {
       const clockPointLight = new THREE.PointLight(0xFFFBF2, 0.65, 3.5);
       clockPointLight.position.set(0, 0, 0.45);
       clockGroup.add(clockPointLight);

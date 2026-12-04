@@ -160,10 +160,13 @@ describe('Core Module - Daily Outfit Streak & Memories State Engine', () => {
   });
 
   it('10. classifies completed days, missed days and upcoming days properly', () => {
-    streakState.recordDailyOutfitUpload({ photoUrl: 'img.jpg', customDate: '2026-11-01' });
-
     const now = new Date();
-    const calData = streakState.getMonthlyCalendarData(now.getFullYear(), now.getMonth());
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    const dateKey = `${curYear}-${String(curMonth + 1).padStart(2, '0')}-01`;
+    streakState.recordDailyOutfitUpload({ photoUrl: 'img.jpg', customDate: dateKey });
+
+    const calData = streakState.getMonthlyCalendarData(curYear, curMonth);
     const day1 = calData.days.find(d => d.day === 1);
     assert.strictEqual(day1.status, 'completed');
 

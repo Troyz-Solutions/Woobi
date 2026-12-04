@@ -61,10 +61,10 @@
         fovPortrait: 46
       },
       MANNEQUIN_FULL_BODY_FIT: {
-        position: new THREE.Vector3(0.55, 1.25, 4.85),
-        target: new THREE.Vector3(0.55, 0.72, -0.15),
+        position: new THREE.Vector3(0.0, 1.25, 3.75),
+        target: new THREE.Vector3(0.0, 0.46, 0.0),
         fovLandscape: 38,
-        fovPortrait: 48
+        fovPortrait: 52
       }
     };
 
@@ -304,11 +304,12 @@
         powerPreference: 'high-performance'
       });
       this.renderer.setSize(width, height, false);
-      const maxPr = isMobileDevice ? 1.25 : 2.0;
+      const maxPr = 2.0;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPr));
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = isMobileDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = true;
+      this.renderer.shadowMap.needsUpdate = true;
       if (THREE.ACESFilmicToneMapping) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 0.88; // Calibrated exposure preventing washed-out overly bright appearance and preserving rich contrast
@@ -369,12 +370,15 @@
         this._studioReadiness = { avatar: false, wardrobe: false };
       }
       if (component) this._studioReadiness[component] = true;
+      if (this.renderer && this.renderer.shadowMap) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
       if (this._studioReadiness.avatar && this._studioReadiness.wardrobe) {
         if (this.renderer && this.scene && this.camera && typeof this.renderer.compile === 'function') {
           try {
             this.renderer.compile(this.scene, this.camera);
             this.renderer.render(this.scene, this.camera);
-          } catch (e) {}
+          } catch (e) { }
         }
         this.dismissLoadingVeil();
       }
@@ -516,6 +520,10 @@
 
         const shagTex = texLoader.load(shagSrc, (tex) => {
           if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(3, 3);
+          tex.anisotropy = 8;
           if (this.stageModel?.shagRugMesh?.material) {
             this.stageModel.shagRugMesh.material.map = tex;
             this.stageModel.shagRugMesh.material.needsUpdate = true;
@@ -528,6 +536,10 @@
         this.textures.shagRug = shagTex;
 
         const shagBumpTex = texLoader.load(shagBumpSrc, (tex) => {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(3, 3);
+          tex.anisotropy = 8;
           if (this.stageModel?.shagRugMesh?.material) {
             this.stageModel.shagRugMesh.material.bumpMap = tex;
             this.stageModel.shagRugMesh.material.bumpScale = 0.018;
@@ -862,6 +874,42 @@
      * delicate rim lighting, and soft ground contact shadows
      */
     setupLighting() {
+      if (isMobileDevice) {
+        // High-Performance Mobile Studio Lighting (4 lights max, 60 FPS on mobile Mali GPUs)
+        const ambientLight = new THREE.AmbientLight(0xEAD8C2, 0.85);
+        this.scene.add(ambientLight);
+
+        const keySunlight = new THREE.DirectionalLight(0xFFEED4, 1.05);
+        keySunlight.position.set(2.8, 4.8, 3.0);
+        keySunlight.castShadow = true;
+        keySunlight.shadow.mapSize.width = 512;
+        keySunlight.shadow.mapSize.height = 512;
+        keySunlight.shadow.camera.near = 0.5;
+        keySunlight.shadow.camera.far = 20.0;
+        keySunlight.shadow.bias = -0.0003;
+        keySunlight.shadow.normalBias = 0.02;
+        keySunlight.shadow.radius = 1.0;
+        const d = 5.5;
+        keySunlight.shadow.camera.left = -d;
+        keySunlight.shadow.camera.right = d;
+        keySunlight.shadow.camera.top = d;
+        keySunlight.shadow.camera.bottom = -d;
+        this.scene.add(keySunlight);
+
+        const rimLight = new THREE.DirectionalLight(0xF5D6A8, 0.55);
+        rimLight.position.set(-2.5, 3.2, -2.8);
+        this.scene.add(rimLight);
+
+        const mirrorAvatarLight = new THREE.DirectionalLight(0xFFF4E6, 0.60);
+        mirrorAvatarLight.name = 'Studio_MirrorAvatarLight';
+        mirrorAvatarLight.position.set(1.15, 1.65, -2.75);
+        mirrorAvatarLight.target.position.set(0, 1.15, 0);
+        this.scene.add(mirrorAvatarLight);
+        this.scene.add(mirrorAvatarLight.target);
+        this.mirrorAvatarLight = mirrorAvatarLight;
+        return;
+      }
+
       // Delegate to modular 3D Studio Lighting submodule if available
       if (typeof window !== 'undefined' && window.WoobiLighting && typeof window.WoobiLighting.createStudioLighting === 'function') {
         this.lightingModel = window.WoobiLighting.createStudioLighting(this.scene, 'luxury-warm', THREE);
@@ -942,7 +990,7 @@
       const keySunlight = new THREE.DirectionalLight(0xFFEED4, 0.88);
       keySunlight.position.set(2.8, 4.8, 3.0);
       keySunlight.castShadow = true;
-      const shadowRes = isMobileDevice ? 512 : 1024;
+      const shadowRes = 1024;
       keySunlight.shadow.mapSize.width = shadowRes;
       keySunlight.shadow.mapSize.height = shadowRes;
       keySunlight.shadow.camera.near = 0.5;
@@ -1034,8 +1082,12 @@
       this.fallbackFloorMat = floorMat;
       const floor = new THREE.Mesh(floorGeo, floorMat);
       floor.rotation.x = -Math.PI / 2;
-      floor.position.y = 0;
+      floor.position.y = -0.001;
       floor.receiveShadow = true;
+      floor.renderOrder = -1;
+      floorMat.polygonOffset = true;
+      floorMat.polygonOffsetFactor = 1;
+      floorMat.polygonOffsetUnits = 1;
       this.scene.add(floor);
 
       // 2. Architectural Wall Material (Smooth Parisian Atelier Plaster)
@@ -1049,7 +1101,7 @@
         side: THREE.BackSide
       });
       const wallMat = this.fallbackWallMat;
-      const wallGeo = new THREE.CylinderGeometry(12.0, 12.0, 8.0, 48, 1, true, -Math.PI * 0.45, Math.PI * 0.9);
+      const wallGeo = new THREE.CylinderGeometry(12.0, 12.0, 8.0, isMobileDevice ? 24 : 48, 1, true, -Math.PI * 0.45, Math.PI * 0.9);
       const backWall = new THREE.Mesh(wallGeo, wallMat);
       backWall.position.set(0, 4.0, 7.0);
       backWall.rotation.y = Math.PI; // Orient curved wall behind avatar towards negative Z
@@ -1057,14 +1109,14 @@
       this.scene.add(backWall);
 
       // Opposing Front Architectural Wall (Completes 360° Room Enclosure for Mirror Reflections)
-      const frontWallGeo = new THREE.CylinderGeometry(12.0, 12.0, 8.0, 48, 1, true, -Math.PI * 0.55, Math.PI * 1.1);
+      const frontWallGeo = new THREE.CylinderGeometry(12.0, 12.0, 8.0, isMobileDevice ? 24 : 48, 1, true, -Math.PI * 0.55, Math.PI * 1.1);
       const frontWall = new THREE.Mesh(frontWallGeo, wallMat);
       frontWall.position.set(0, 4.0, 7.0);
       frontWall.receiveShadow = false;
       this.scene.add(frontWall);
 
       // Architectural Studio Ceiling
-      const ceilingGeo = new THREE.CircleGeometry(12.0, 48);
+      const ceilingGeo = new THREE.CircleGeometry(12.0, isMobileDevice ? 24 : 48);
       const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xF5EFEB, roughness: 0.96, side: THREE.BackSide });
       const ceiling = new THREE.Mesh(ceilingGeo, ceilingMat);
       ceiling.rotation.x = Math.PI / 2;
@@ -1072,7 +1124,7 @@
       this.scene.add(ceiling);
 
       // Architectural Baseboard Skirting
-      const baseboardGeo = new THREE.CylinderGeometry(11.96, 11.96, 0.22, 64, 1, true);
+      const baseboardGeo = new THREE.CylinderGeometry(11.96, 11.96, 0.22, isMobileDevice ? 32 : 64, 1, true);
       const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x362518, roughness: 0.5, side: THREE.BackSide });
       const baseboard = new THREE.Mesh(baseboardGeo, baseboardMat);
       baseboard.position.set(0, 0.11, 7.0);
@@ -1118,6 +1170,11 @@
       const softboxGlow = new THREE.PointLight(0xFFF9EE, 0.90, 3.8);
       softboxGlow.position.set(0, 0, 0.36);
       studioLightGroup.add(softboxGlow);
+      if (!isMobileDevice) {
+        const softboxGlow = new THREE.PointLight(0xFFF9EE, 0.90, 3.8);
+        softboxGlow.position.set(0, 0, 0.36);
+        studioLightGroup.add(softboxGlow);
+      }
 
       const arm = new THREE.Mesh(
         new THREE.CylinderGeometry(0.012, 0.012, 0.38, 12),
@@ -1187,24 +1244,24 @@
       rugGroup.scale.set(0.88, 1.0, 0.88);
 
       // 1. Deep ground contact shadow disc
-      const shadowGeo = new THREE.CircleGeometry(1.65, 64);
+      const shadowGeo = new THREE.CircleGeometry(1.65, isMobileDevice ? 32 : 64);
       const shadowMat = new THREE.MeshBasicMaterial({ color: 0x22180F, transparent: true, opacity: 0.30 });
       const shadowDisc = new THREE.Mesh(shadowGeo, shadowMat);
       shadowDisc.rotation.x = -Math.PI / 2;
-      shadowDisc.position.y = 0.002;
+      shadowDisc.position.y = 0.001;
+      shadowDisc.renderOrder = 1;
       rugGroup.add(shadowDisc);
 
       // 1.5. Large Plush White Shaggy Bouclé Circular Rug (Ground level beneath dais)
-      const shagGeo = new THREE.CylinderGeometry(1.50, 1.515, 0.012, 64);
+      const shagGeo = new THREE.CylinderGeometry(1.50, 1.515, 0.012, isMobileDevice ? 32 : 64);
       const shagMat = new THREE.MeshStandardMaterial({
         map: this.textures.shagRug || null,
         bumpMap: this.textures.shagRugBump || this.textures.stoneBump || null,
         bumpScale: 0.018,
-        roughness: 0.92,
+        roughness: 0.94,
         metalness: 0.0,
-        color: 0xFFFFFF,
-        transparent: true,
-        alphaTest: 0.02
+        color: 0xF7F3EC,
+        transparent: false
       });
       const shagRug = new THREE.Mesh(shagGeo, shagMat);
       shagRug.position.y = 0.006;
@@ -1214,7 +1271,7 @@
 
       const rugRadius = 0.95;
       const rugThickness = 0.080;
-      const rugGeo = new THREE.CylinderGeometry(rugRadius, rugRadius + 0.012, rugThickness, 64);
+      const rugGeo = new THREE.CylinderGeometry(rugRadius, rugRadius + 0.012, rugThickness, isMobileDevice ? 32 : 64);
       const rugMat = new THREE.MeshStandardMaterial({
         map: this.textures.champagneStone || this.textures.wovenRug,
         bumpMap: this.textures.stoneBump || null,
@@ -1226,10 +1283,11 @@
 
       // Complete concentric architectural base circle beneath dais
       const baseCircle = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.12, 1.132, 0.008, 64),
+        new THREE.CylinderGeometry(1.12, 1.132, 0.008, isMobileDevice ? 32 : 64),
         rugMat
       );
-      baseCircle.position.set(0, 0.004, 0);
+      baseCircle.position.set(0, 0.003, 0);
+      baseCircle.renderOrder = 2;
       baseCircle.receiveShadow = true;
       rugGroup.add(baseCircle);
       const rug = new THREE.Mesh(rugGeo, rugMat);
@@ -1238,7 +1296,7 @@
       rug.castShadow = true;
       rugGroup.add(rug);
 
-      const trimGeo = new THREE.TorusGeometry(rugRadius + 0.004, 0.012, 16, 64);
+      const trimGeo = new THREE.TorusGeometry(rugRadius + 0.004, 0.012, isMobileDevice ? 8 : 16, isMobileDevice ? 32 : 64);
       const trimMat = new THREE.MeshStandardMaterial({ color: 0xCBB18D, roughness: 0.78 });
       const rimTrim = new THREE.Mesh(trimGeo, trimMat);
       rimTrim.rotation.x = Math.PI / 2;
@@ -1286,7 +1344,7 @@
       const WardrobeClass = (typeof Wardrobe3D !== 'undefined') ? Wardrobe3D : (typeof window !== 'undefined' ? window.Wardrobe3D : null);
       if (WardrobeClass) {
         try {
-          const wardrobeInstance = new WardrobeClass({ enableLights: true, width: 2.60, height: 3.65, depth: 0.80 });
+          const wardrobeInstance = new WardrobeClass({ enableLights: !isMobileDevice, width: 2.60, height: 3.65, depth: 0.80 });
           this.wardrobeInstance = wardrobeInstance;
           if (wardrobeInstance.group) {
             wardrobeInstance.group.visible = true; // Instant appearance: no 2-3s void while GLB decodes
@@ -1343,7 +1401,7 @@
                 scaleFactor = targetHeight / rawHeight;
               }
             }
-          } catch (e) {}
+          } catch (e) { }
           model.scale.set(scaleFactor, scaleFactor, scaleFactor);
 
           // Align base flush on floor
@@ -1461,7 +1519,7 @@
               mirrorTex.minFilter = THREE.LinearMipmapLinearFilter;
             }
           }
-        } catch (e) {}
+        } catch (e) { }
 
         if (mirrorTex) {
           this._cachedBoutiqueMirrorMaterial = new THREE.MeshBasicMaterial({
@@ -1511,12 +1569,14 @@
       vanityHaloLight.position.set(0, 1.45, 0.28);
       vanityGroup.add(vanityHaloLight);
 
-      // Angled warm boutique spotlight washing over the Calacatta marble table and cosmetics
-      const vanityTableSpot = new THREE.SpotLight(0xFFF2DC, 1.8, 3.5, Math.PI / 4, 0.45, 1.0);
-      vanityTableSpot.position.set(0, 2.15, 0.45);
-      vanityTableSpot.target.position.set(0, 0.82, 0);
-      vanityGroup.add(vanityTableSpot);
-      vanityGroup.add(vanityTableSpot.target);
+      if (!isMobileDevice) {
+        // Angled warm boutique spotlight washing over the Calacatta marble table and cosmetics
+        const vanityTableSpot = new THREE.SpotLight(0xFFF2DC, 1.8, 3.5, Math.PI / 4, 0.45, 1.0);
+        vanityTableSpot.position.set(0, 2.15, 0.45);
+        vanityTableSpot.target.position.set(0, 0.82, 0);
+        vanityGroup.add(vanityTableSpot);
+        vanityGroup.add(vanityTableSpot.target);
+      }
 
       const brassMat = new THREE.MeshStandardMaterial({
         color: COLOR_PALETTE.warmBrass || 0xD8BD8A,
@@ -1815,6 +1875,12 @@
       const mirrorGlowLight = new THREE.PointLight(0xFFE8BE, 1.4, 3.2);
       mirrorGlowLight.position.set(0, straightH * 0.75, 0.25);
       mirrorGroup.add(mirrorGlowLight);
+      // Warm continuous radiance light from the mirror ring (Desktop/High-End)
+      if (!isMobileDevice) {
+        const mirrorGlowLight = new THREE.PointLight(0xFFE8BE, 1.4, 3.2);
+        mirrorGlowLight.position.set(0, straightH * 0.75, 0.25);
+        mirrorGroup.add(mirrorGlowLight);
+      }
 
       vanityGroup.add(mirrorGroup);
 
@@ -1930,7 +1996,7 @@
             draco.setDecoderPath('libs/draco/gltf/');
             if (typeof draco.preload === 'function') draco.preload();
             gltfLoader.setDRACOLoader(draco);
-          } catch (e) {}
+          } catch (e) { }
         }
 
         const vanityPaths = [
@@ -1951,7 +2017,7 @@
                 const bbox = new THREE.Box3().setFromObject(model);
                 if (!isNaN(bbox.min.y)) yOffset = -bbox.min.y;
               }
-            } catch (e) {}
+            } catch (e) { }
             model.position.set(0, yOffset, 0);
 
             // Subtle scale for luxurious presence
@@ -1962,6 +2028,12 @@
                 child.castShadow = true;
                 child.receiveShadow = true;
                 child.frustumCulled = false;
+                // Disable morph targets on mobile to prevent geometry explosion
+                if (isMobileDevice && child.geometry) {
+                  child.geometry.morphAttributes = {};
+                  child.geometry.morphTargetsRelative = false;
+                  if (child.morphTargetInfluences) child.morphTargetInfluences = [];
+                }
 
                 const name = (child.name || '').toLowerCase();
 
@@ -1991,7 +2063,7 @@
                     child.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
                   }
 
-                  if (this.mirrorRenderTarget && this.mirrorRenderTarget.texture && !isMobileDevice) {
+                  if (this.mirrorRenderTarget && this.mirrorRenderTarget.texture) {
                     child.material = new THREE.MeshBasicMaterial({
                       map: this.mirrorRenderTarget.texture,
                       toneMapped: false
@@ -2202,7 +2274,7 @@
       proceduralClockGroup.add(rosette);
 
       // 9. Dedicated Clock Highlight Lighting
-      if (typeof THREE.PointLight !== 'undefined') {
+      if (!isMobileDevice && typeof THREE.PointLight !== 'undefined') {
         const clockPointLight = new THREE.PointLight(0xFFFBF2, 0.65, 3.5);
         clockPointLight.position.set(0, 0, 0.45);
         clockGroup.add(clockPointLight);
@@ -2960,6 +3032,7 @@
         loader.setMeshoptDecoder(window.MeshoptDecoder);
       }
       const modelUrls = [
+        '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Femal_Mannique.glb',
         'avatar_female.glb',
         'assets/models/avatar_female.glb',
         'seren_avatar.glb'
@@ -2970,7 +3043,8 @@
           this._markReady('avatar');
           return;
         }
-        const url = modelUrls[index];
+        const rawUrl = modelUrls[index];
+        const url = rawUrl + (rawUrl.includes('?') ? '&' : '?') + 'v=20261125_fast_butter_v6';
 
         loader.load(
           url,
@@ -2978,9 +3052,33 @@
             console.log('Studio3D: Rigged 3D avatar loaded successfully from', url);
             const model = gltf.scene;
 
-            // Scale & position model correctly onto the elevated stage dais (avatarRoot provides the 0.080m dais elevation)
-            model.scale.set(0.96, 0.96, 0.96);
-            model.position.set(0, 0, 0);
+            // 1. Calculate raw model bounding box and dimensions
+            const rawBox = new THREE.Box3().setFromObject(model);
+            const rawSize = new THREE.Vector3();
+            rawBox.getSize(rawSize);
+
+            // 2. Proportional runway scaling:
+            // Standard female runway mannequin is ~1.75m, male is ~1.85m.
+            // If the model was exported in 1m normalized box (e.g. height ~1.0m), scale to 1.75m.
+            let targetScale = 0.96;
+            if (rawSize.y > 0.4 && rawSize.y < 1.3) {
+              targetScale = (1.75 / rawSize.y) * 0.96;
+            } else if (rawSize.y > 2.2) {
+              targetScale = (1.85 / rawSize.y) * 0.96;
+            }
+            model.scale.set(targetScale, targetScale, targetScale);
+
+            // 3. Ground the mannequin feet cleanly at Y = 0 on the stage dais, and center X and Z
+            const scaledBox = new THREE.Box3().setFromObject(model);
+            const groundOffsetY = -scaledBox.min.y;
+            const centerOffsetX = -(scaledBox.min.x + scaledBox.max.x) / 2;
+            const centerOffsetZ = -(scaledBox.min.z + scaledBox.max.z) / 2;
+
+            model.position.set(centerOffsetX, groundOffsetY, centerOffsetZ);
+            model.userData.groundOffsetY = groundOffsetY;
+            model.userData.centerOffsetX = centerOffsetX;
+            model.userData.centerOffsetZ = centerOffsetZ;
+            model.userData.targetScale = targetScale;
 
             // Traverse and apply luxury reference styling
             model.traverse((child) => {
@@ -2988,6 +3086,21 @@
                 child.castShadow = true;
                 child.receiveShadow = true;
                 child.frustumCulled = false;
+                // Disable morph targets on mobile to prevent geometry explosion
+                if (isMobileDevice && child.geometry) {
+                  child.geometry.morphAttributes = {};
+                  child.geometry.morphTargetsRelative = false;
+                  if (child.morphTargetInfluences) child.morphTargetInfluences = [];
+                }
+
+                // Ensure smooth vertex normals exist for flawless PBR lighting
+                if (child.geometry && (!child.geometry.attributes.normal || child.geometry.attributes.normal.count === 0)) {
+                  child.geometry.computeVertexNormals();
+                  if (child.material) {
+                    if (Array.isArray(child.material)) child.material.forEach(m => { m.flatShading = false; m.needsUpdate = true; });
+                    else { child.material.flatShading = false; child.material.needsUpdate = true; }
+                  }
+                }
 
                 if (child.material && !child.material._isIsolated) {
                   if (Array.isArray(child.material)) {
@@ -3044,12 +3157,6 @@
                     mat.color = new THREE.Color(COLOR_PALETTE.sneakersWhite);
                     mat.roughness = 0.72;
                   });
-                }
-
-                if (child.geometry && child.geometry.attributes && child.geometry.attributes.position) {
-                  if (!child.geometry.userData.basePositions) {
-                    child.geometry.userData.basePositions = new Float32Array(child.geometry.attributes.position.array);
-                  }
                 }
               }
             });
@@ -3144,7 +3251,7 @@
         this.scene.add(this.mirrorCamera);
 
         if (this.mirrorGlassMesh) {
-          if (this.mirrorRenderTarget && this.mirrorRenderTarget.texture && !isMobileDevice) {
+          if (this.mirrorRenderTarget && this.mirrorRenderTarget.texture) {
             this.mirrorGlassMesh.material = new THREE.MeshBasicMaterial({
               map: this.mirrorRenderTarget.texture,
               toneMapped: false
@@ -3302,8 +3409,19 @@
      */
     handleCanvasClick(clientX, clientY) {
       if (!this.canvas || !this.camera || !this.scene || !this.raycaster || !this.mouse) return;
+
+      // 1. First priority: Check direct mannequin body zone hit (tops, bottoms, shoes, accessories)
+      const mannequinZone = this.raycastMannequinZone(clientX, clientY);
+      if (mannequinZone) {
+        if (window.app && typeof window.app.openBodyPartWardrobeCard === 'function') {
+          window.app.openBodyPartWardrobeCard(mannequinZone);
+        }
+        return;
+      }
+
+      // 2. Raycast camera controller interactive objects (wardrobe garments, mirrors, etc.)
       if (this.cameraController && typeof this.cameraController.raycastClick === 'function') {
-        this.cameraController.raycastClick(clientX, clientY, this.canvas, this.interactiveObjects, (type, userData) => {
+        const hit = this.cameraController.raycastClick(clientX, clientY, this.canvas, this.interactiveObjects, (type, userData) => {
           if (type === 'wardrobe_garment') {
             const cat = userData?.category || 'top';
             const gId = userData?.garmentId || 'navy_shirt';
@@ -3334,8 +3452,42 @@
             window.app.serenInteract(type, userData);
           }
         });
-        return;
+        if (hit) return;
       }
+
+      if (chosenObj && chosenObj.userData.interactiveType) {
+        const type = chosenObj.userData.interactiveType;
+        if (type === 'wardrobe_garment') {
+          const cat = chosenObj.userData.category || 'top';
+          const gId = chosenObj.userData.garmentId || 'navy_shirt';
+          this.equipGarment(cat, gId);
+          this.setCameraState('STUDIO_OVERVIEW');
+          if (window.app && typeof window.app.showToast === 'function') {
+            window.app.showToast(`✦ ${chosenObj.userData.name || 'Garment'} equipped on your mannequin! ♡`);
+          }
+          const sparkles = document.getElementById('serenSparkles');
+          if (sparkles) {
+            sparkles.classList.add('active');
+            setTimeout(() => { sparkles.classList.remove('active'); }, 1400);
+          }
+          if (window.app && typeof window.app.start3DGarmentDrag === 'function') {
+            window.app.start3DGarmentDrag(chosenObj.userData, clientX, clientY);
+          }
+          return;
+        }
+        if (type === 'mannequin_zone') {
+          if (window.app && typeof window.app.openBodyPartWardrobeCard === 'function') {
+            window.app.openBodyPartWardrobeCard(chosenObj.userData?.zone || 'tops');
+          }
+          return;
+        }
+        if (typeof this.onObjectClick === 'function') {
+          this.onObjectClick(type, chosenObj.userData);
+        } else if (window.app && typeof window.app.serenInteract === 'function') {
+          window.app.serenInteract(type, chosenObj.userData);
+        }
+      }
+
       const rect = this.canvas.getBoundingClientRect();
       this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -3344,28 +3496,26 @@
       const intersects = this.raycaster.intersectObjects(this.interactiveObjects, true);
 
       if (intersects.length > 0) {
-        // Prioritize specific interactive elements (e.g. wardrobe_garment) over broad outer hitboxes
         let chosenObj = null;
         for (const hit of intersects) {
           let candidate = hit.object;
-          while (candidate && !candidate.userData.interactiveType && candidate.parent) {
+          while (candidate && !candidate.userData?.interactiveType && candidate.parent) {
             candidate = candidate.parent;
           }
-          if (candidate && candidate.userData.interactiveType === 'wardrobe_garment') {
+          if (candidate && candidate.userData?.interactiveType === 'wardrobe_garment') {
             chosenObj = candidate;
             break;
           }
         }
-
         if (!chosenObj) {
           let first = intersects[0].object;
-          while (first && !first.userData.interactiveType && first.parent) {
+          while (first && !first.userData?.interactiveType && first.parent) {
             first = first.parent;
           }
           chosenObj = first;
         }
 
-        if (chosenObj && chosenObj.userData.interactiveType) {
+        if (chosenObj && chosenObj.userData?.interactiveType) {
           const type = chosenObj.userData.interactiveType;
           if (type === 'wardrobe_garment') {
             const cat = chosenObj.userData.category || 'top';
@@ -3397,33 +3547,63 @@
             window.app.serenInteract(type, chosenObj.userData);
           }
         }
+      }
+    }
 
-        // Direct Mannequin Mesh Tap Fallback
-        let hitAvatar = false;
-        let testObj = intersects[0].object;
-        while (testObj) {
-          if (testObj === this.avatarRoot || testObj === this.gltfAvatarGroup || testObj === this.sculptedAvatarGroup) {
-            hitAvatar = true;
-            break;
-          }
-          testObj = testObj.parent;
-        }
+    /**
+     * Raycast directly to test if a click hits a mannequin body zone
+     */
+    raycastMannequinZone(clientX, clientY) {
+      if (!this.canvas || !this.camera || !this.raycaster) return null;
+      const rect = this.canvas.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+        return null;
+      }
+      const mouse = new THREE.Vector2(
+        ((clientX - rect.left) / (rect.width || 1)) * 2 - 1,
+        -((clientY - rect.top) / (rect.height || 1)) * 2 + 1
+      );
+      this.raycaster.setFromCamera(mouse, this.camera);
 
-        if (hitAvatar) {
-          const hitPt = intersects[0].point;
-          const localY = this.avatarRoot ? this.avatarRoot.worldToLocal(hitPt.clone()).y : hitPt.y;
-          let zone = 'tops';
-          if (localY >= 1.40) zone = 'accessories';
-          else if (localY >= 0.80) zone = 'tops';
-          else if (localY >= 0.22) zone = 'bottoms';
-          else zone = 'shoes';
-
-          if (window.app && typeof window.app.openBodyPartWardrobeCard === 'function') {
-            window.app.openBodyPartWardrobeCard(zone);
-          }
-          return;
+      // 1. First priority: Raycast explicit mannequin zone hitboxes
+      const hitboxes = (this.interactiveObjects || []).filter(o => o && o.userData?.interactiveType === 'mannequin_zone');
+      if (hitboxes.length > 0) {
+        const hits = this.raycaster.intersectObjects(hitboxes, true);
+        if (hits.length > 0) {
+          return hits[0].object.userData?.zone || 'tops';
         }
       }
+
+      // 2. Direct avatar mesh raycast (GLTF model, clothing meshes, sculpted meshes)
+      // Always read the live gltfAvatarGroup from avatarModel since it may be updated after gender switch
+      const liveGltf = (this.avatarModel && this.avatarModel.gltfAvatarGroup) || this.gltfAvatarGroup;
+      const avatarTarget = this.avatarRoot || liveGltf || this.sculptedAvatarGroup;
+      if (avatarTarget) {
+        const avatarHits = this.raycaster.intersectObjects([avatarTarget], true);
+        if (avatarHits.length > 0) {
+          for (const hit of avatarHits) {
+            let candidate = hit.object;
+            const cName = candidate.name || '';
+            if (cName.includes('Top') || cName.includes('Shirt') || cName.includes('Sweater')) return 'tops';
+            if (cName.includes('Bottom') || cName.includes('Pants') || cName.includes('Skirt') || cName.includes('Trousers')) return 'bottoms';
+            if (cName.includes('Footwear') || cName.includes('Shoes') || cName.includes('Sneaker') || cName.includes('Sole')) return 'shoes';
+            if (cName.includes('Head') || cName.includes('Hair') || cName.includes('Eye')) return 'accessories';
+            while (candidate && !candidate.userData?.interactiveType && candidate.parent && candidate !== avatarTarget) {
+              candidate = candidate.parent;
+            }
+            if (candidate?.userData?.interactiveType === 'mannequin_zone') {
+              return candidate.userData.zone || 'tops';
+            }
+          }
+          const hitPt = avatarHits[0].point;
+          const localY = this.avatarRoot ? this.avatarRoot.worldToLocal(hitPt.clone()).y : hitPt.y;
+          if (localY >= 1.40) return 'accessories';
+          if (localY >= 0.80) return 'tops';
+          if (localY >= 0.22) return 'bottoms';
+          return 'shoes';
+        }
+      }
+      return null;
     }
 
     /**
@@ -3604,7 +3784,10 @@
       }
 
       if (this.gltfAvatarGroup) {
-        this.gltfAvatarGroup.position.set(0, 0, 0);
+        const offsetY = this.gltfAvatarGroup.userData?.groundOffsetY || 0;
+        const offsetX = this.gltfAvatarGroup.userData?.centerOffsetX || 0;
+        const offsetZ = this.gltfAvatarGroup.userData?.centerOffsetZ || 0;
+        this.gltfAvatarGroup.position.set(offsetX, offsetY, offsetZ);
       }
 
       this.updateAnatomy();
@@ -3768,59 +3951,12 @@
 
     /**
      * Guarantees that the 3D mannequin mesh remains smooth, natural, and pristine.
-     * Applies subtle, organic waistline silhouette contouring based on tailoring parameters.
+     * Preserves imported photorealistic GLTF mannequin meshes without procedural vertex deformation.
      */
     applyAnatomicalVertexMorphs() {
-      if (!this.gltfAvatarGroup) return;
-
-      const isMale = (this.avatarConfig.gender === 'masculine' || this.avatarConfig.gender === 'male');
-      const anatomy = this.avatarConfig.anatomy ? (isMale ? this.avatarConfig.anatomy.male : this.avatarConfig.anatomy.female) : null;
-      const waist = (anatomy && typeof anatomy.waist === 'number')
-        ? anatomy.waist
-        : (typeof this.avatarConfig.waistDefinition === 'number' ? this.avatarConfig.waistDefinition : 70);
-
-      // Natural waist factor: 70 is natural baseline (1.0), 90 is slim fit (~0.968), 30 is relaxed (~1.064)
-      const waistFactor = 1.0 - ((waist - 70) / 100) * 0.16;
-      const waistCenterY = isMale ? 1.08 : 1.04;
-      const waistSigma = isMale ? 0.14 : 0.12;
-
-      this.gltfAvatarGroup.traverse((child) => {
-        if (!child.isMesh || !child.geometry || !child.geometry.attributes || !child.geometry.attributes.position) return;
-        // Skip skinned meshes to preserve bind-pose vertex normals and avoid inverted black silhouettes
-        if (child.isSkinnedMesh) return;
-        const geom = child.geometry;
-        const posAttr = geom.attributes.position;
-        if (!geom.userData.basePositions) {
-          geom.userData.basePositions = new Float32Array(posAttr.array);
-        }
-
-        const base = geom.userData.basePositions;
-        const count = posAttr.count;
-
-        // If waist is standard baseline, restore base positions cleanly
-        if (Math.abs(waist - 70) < 0.5) {
-          posAttr.array.set(base);
-        } else {
-          for (let i = 0; i < count; i++) {
-            const bx = base[i * 3];
-            const by = base[i * 3 + 1];
-            const bz = base[i * 3 + 2];
-
-            // Gaussian falloff around waistline
-            const dy = by - waistCenterY;
-            const bell = Math.exp(-(dy * dy) / (waistSigma * waistSigma));
-
-            const scale = 1.0 + (waistFactor - 1.0) * bell;
-            posAttr.setX(i, bx * scale);
-            posAttr.setY(i, by);
-            posAttr.setZ(i, bz * (1.0 + (waistFactor - 1.0) * bell * 0.70));
-          }
-        }
-        posAttr.needsUpdate = true;
-        if (!child.isSkinnedMesh) {
-          geom.computeVertexNormals();
-        }
-      });
+      // Photorealistic imported GLTF mannequins must retain their pristine mesh geometry.
+      // Proportions and organic silhouette adjustments are handled via updateBodyMeshScale().
+      return;
     }
 
     /**
@@ -3850,7 +3986,7 @@
       try {
         localStorage.removeItem('seren_avatar_prefs');
         localStorage.removeItem('seren_avatar_prefs_v2');
-      } catch (_) {}
+      } catch (_) { }
       this.savePreferences();
     }
 
@@ -3867,27 +4003,13 @@
       this.avatarConfig.bodyFat = isMale ? 20 : 25;
       this.avatarConfig.waistDefinition = 70;
 
-      // Restore base vertex positions directly (0 displacement = pristine natural model)
-      if (this.gltfAvatarGroup) {
-        this.gltfAvatarGroup.traverse((child) => {
-          if (child.isMesh && child.geometry && child.geometry.userData && child.geometry.userData.basePositions) {
-            const posAttr = child.geometry.attributes.position;
-            posAttr.array.set(child.geometry.userData.basePositions);
-            posAttr.needsUpdate = true;
-            if (!child.isSkinnedMesh) {
-              child.geometry.computeVertexNormals();
-            }
-          }
-        });
-      }
-
       this.updateAnatomy();
       this.updateBodyMeshScale();
       try {
         localStorage.removeItem('seren_avatar_prefs');
         localStorage.removeItem('seren_avatar_prefs_v2');
         localStorage.removeItem('seren_avatar_prefs_v3');
-      } catch (_) {}
+      } catch (_) { }
       this.savePreferences();
     }
 
@@ -3904,18 +4026,21 @@
       const loader = new THREE.GLTFLoader();
       const urls = isMale
         ? [
-            'avatar_male.glb',
-            'assets/models/avatar_male.glb'
-          ]
+          '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Male_Mannique.glb',
+          'avatar_male.glb',
+          'assets/models/avatar_male.glb'
+        ]
         : [
-            'avatar_female.glb',
-            'assets/models/avatar_female.glb',
-            'seren_avatar.glb'
-          ];
+          '3D - Mannequin By Astra/Final Male and Female mannique Outputs/Femal_Mannique.glb',
+          'avatar_female.glb',
+          'assets/models/avatar_female.glb',
+          'seren_avatar.glb'
+        ];
 
       const tryLoad = (idx) => {
         if (idx >= urls.length) return;
-        const url = urls[idx];
+        const rawUrl = urls[idx];
+        const url = rawUrl + (rawUrl.includes('?') ? '&' : '?') + 'v=20261125_fast_butter_v6';
         loader.load(
           url,
           (gltf) => {
@@ -3927,15 +4052,53 @@
               this.avatarRoot.remove(this.gltfAvatarGroup);
             }
 
-            // Position model cleanly on the dais (avatarRoot provides the 0.080m dais elevation)
-            model.scale.set(0.96, 0.96, 0.96);
-            model.position.set(0, 0, 0);
+            // 1. Calculate raw model bounding box and dimensions
+            const rawBox = new THREE.Box3().setFromObject(model);
+            const rawSize = new THREE.Vector3();
+            rawBox.getSize(rawSize);
+
+            // 2. Proportional runway scaling:
+            // Standard female runway mannequin is ~1.75m, male is ~1.85m.
+            let targetScale = 0.96;
+            if (rawSize.y > 0.4 && rawSize.y < 1.3) {
+              targetScale = (1.75 / rawSize.y) * 0.96;
+            } else if (rawSize.y > 2.2) {
+              targetScale = (1.85 / rawSize.y) * 0.96;
+            }
+            model.scale.set(targetScale, targetScale, targetScale);
+
+            // 3. Ground the mannequin feet cleanly at Y = 0 on the stage dais, and center X and Z
+            const scaledBox = new THREE.Box3().setFromObject(model);
+            const groundOffsetY = -scaledBox.min.y;
+            const centerOffsetX = -(scaledBox.min.x + scaledBox.max.x) / 2;
+            const centerOffsetZ = -(scaledBox.min.z + scaledBox.max.z) / 2;
+
+            model.position.set(centerOffsetX, groundOffsetY, centerOffsetZ);
+            model.userData.groundOffsetY = groundOffsetY;
+            model.userData.centerOffsetX = centerOffsetX;
+            model.userData.centerOffsetZ = centerOffsetZ;
+            model.userData.targetScale = targetScale;
 
             model.traverse((child) => {
               if (child.isMesh) {
                 child.castShadow = true;
                 child.receiveShadow = true;
                 child.frustumCulled = false;
+                // Disable morph targets on mobile to prevent geometry explosion
+                if (isMobileDevice && child.geometry) {
+                  child.geometry.morphAttributes = {};
+                  child.geometry.morphTargetsRelative = false;
+                  if (child.morphTargetInfluences) child.morphTargetInfluences = [];
+                }
+
+                // Ensure smooth vertex normals exist for flawless PBR lighting
+                if (child.geometry && (!child.geometry.attributes.normal || child.geometry.attributes.normal.count === 0)) {
+                  child.geometry.computeVertexNormals();
+                  if (child.material) {
+                    if (Array.isArray(child.material)) child.material.forEach(m => { m.flatShading = false; m.needsUpdate = true; });
+                    else { child.material.flatShading = false; child.material.needsUpdate = true; }
+                  }
+                }
                 if (child.material && !child.material._isIsolated) {
                   if (Array.isArray(child.material)) {
                     child.material = child.material.map(m => m.clone());
@@ -3952,11 +4115,6 @@
                   mat.roughness = 0.85;
                   mat.metalness = 0.0;
                 });
-                if (child.geometry && child.geometry.attributes && child.geometry.attributes.position) {
-                  if (!child.geometry.userData.basePositions) {
-                    child.geometry.userData.basePositions = new Float32Array(child.geometry.attributes.position.array);
-                  }
-                }
               }
             });
 
@@ -4098,10 +4256,10 @@
         const ManagerClass = (typeof PersonalizedAvatarManager !== 'undefined')
           ? PersonalizedAvatarManager
           : (typeof window !== 'undefined'
-              ? (window.PersonalizedAvatarManager ||
-                 (window.WoobiAvatar && window.WoobiAvatar.PersonalizedAvatarManager) ||
-                 null)
-              : null);
+            ? (window.PersonalizedAvatarManager ||
+              (window.WoobiAvatar && window.WoobiAvatar.PersonalizedAvatarManager) ||
+              null)
+            : null);
         if (ManagerClass) {
           this.personalizedAvatarManager = new ManagerClass(this);
         }
@@ -4129,11 +4287,11 @@
         const EngineClass = (typeof UserFaceMeshEngine !== 'undefined')
           ? UserFaceMeshEngine
           : (typeof window !== 'undefined'
-              ? (window.UserFaceMeshEngine ||
-                 (window.WoobiAvatarCustomizer && window.WoobiAvatarCustomizer.UserFaceMeshEngine) ||
-                 (window.WoobiStudioFeatures && window.WoobiStudioFeatures.customizer && window.WoobiStudioFeatures.customizer.UserFaceMeshEngine) ||
-                 null)
-              : null);
+            ? (window.UserFaceMeshEngine ||
+              (window.WoobiAvatarCustomizer && window.WoobiAvatarCustomizer.UserFaceMeshEngine) ||
+              (window.WoobiStudioFeatures && window.WoobiStudioFeatures.customizer && window.WoobiStudioFeatures.customizer.UserFaceMeshEngine) ||
+              null)
+            : null);
         if (EngineClass) {
           this.userFaceEngine = new EngineClass(this);
         }
@@ -4213,13 +4371,22 @@
       if (this.renderingPaused) return;
       this.animationFrameId = requestAnimationFrame(this.animate);
 
+      // Adaptive mobile throttle: full 60fps during interaction, 30fps only when idle
+      if (isMobileDevice) {
+        const isInteracting = this.isPointerDown || Math.abs(this.rotationVelocityY || 0) > 0.0004;
+        if (!isInteracting) {
+          this._mobileFrameSkip = (this._mobileFrameSkip || 0) + 1;
+          if (this._mobileFrameSkip % 2 !== 0) return;
+        }
+      }
+
       const delta = this.clock.getDelta();
       const time = this.clock.getElapsedTime();
 
       // Adaptive Mobile GPU Optimization: Throttle shadow recalculation to save fill-rate & battery
+      // Mobile GPU Optimization: Freeze dynamic shadow calculation during animation for 60 FPS
       if (isMobileDevice && this.renderer.shadowMap) {
-        this._shadowFrameThrottle = (this._shadowFrameThrottle || 0) + 1;
-        this.renderer.shadowMap.autoUpdate = (this._shadowFrameThrottle % 3 === 0);
+        this.renderer.shadowMap.autoUpdate = false;
       }
 
       // 0. Stabilized Mannequin Rotation (Natural fluid deceleration, zero lag)
@@ -4255,7 +4422,7 @@
         }
 
         // 2. Stable Atelier Mannequin Presence (Eliminates Dizzying Tilt/Swaying)
-        const breath = Math.sin(time * 1.4) * 0.0015;
+        const breath = isMobileDevice ? 0 : Math.sin(time * 1.4) * 0.0015;
         const swayZ = 0;
         const swayX = 0;
         const swayY = 0;
@@ -4275,8 +4442,8 @@
           this.gltfAvatarGroup.rotation.z = 0;
         }
 
-        // 3. Natural Periodic Eyelid Blinking
-        this.blinkTimer += delta;
+        // 3. Natural Periodic Eyelid Blinking (disabled on mobile for perf)
+        if (!isMobileDevice) this.blinkTimer += delta;
         if (this.blinkTimer > this.nextBlinkTime) {
           this.isBlinking = true;
           this.blinkProgress += delta * 12; // Quick blink motion
@@ -4352,12 +4519,10 @@
         this.updateStudioClock();
       }
 
-      // 6. Fluid Real-time Optical Planar Mirror Rendering
-      // On mobile devices, disable the costly secondary whole-scene mirror render pass to guarantee 60 FPS
-      // On desktop, render continuous high-framerate mirror reflections
+      // 6. Fluid Real-time Optical Planar Mirror Rendering (enabled on both desktop & mobile)
       this._mirrorFrameCount = (this._mirrorFrameCount || 0) + 1;
-      const isReflectionsDisabled = isMobileDevice || (this.vanityModel && this.vanityModel.reflection && this.vanityModel.reflection.enabled === false);
-      const mirrorInterval = 1;
+      const isReflectionsDisabled = (this.vanityModel && this.vanityModel.reflection && this.vanityModel.reflection.enabled === false);
+      const mirrorInterval = isMobileDevice ? 2 : 1;
       const shouldRenderMirror = !isReflectionsDisabled && (this._mirrorFrameCount % mirrorInterval === 0);
 
       const activeMirrorMesh = (this.vanityModel && this.vanityModel.mirrorGlassMesh) ? this.vanityModel.mirrorGlassMesh : this.mirrorGlassMesh;
@@ -4445,3 +4610,4 @@
 
   return new Studio3DEngine();
 }));
+

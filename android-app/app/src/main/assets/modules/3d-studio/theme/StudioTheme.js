@@ -130,13 +130,16 @@ export class StudioTheme {
       this.disposables.push(hMullGeo);
     }
 
-    // Warm ambient light from window
-    const winLight = (typeof _THREE.DirectionalLight === 'function')
-      ? new _THREE.DirectionalLight(0xFFF0D6, 0.45)
-      : (typeof _THREE.PointLight === 'function' ? new _THREE.PointLight(0xFFF0D6, 0.45, 10) : null);
-    if (winLight) {
-      winLight.position.set(0, 0, 1.0);
-      this.opposingArchitecture.add(winLight);
+    // Warm ambient light from window (Desktop/High-End)
+    const isMobile = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (typeof window !== 'undefined' && window.innerWidth <= 768));
+    if (!isMobile) {
+      const winLight = (typeof _THREE.DirectionalLight === 'function')
+        ? new _THREE.DirectionalLight(0xFFF0D6, 0.45)
+        : (typeof _THREE.PointLight === 'function' ? new _THREE.PointLight(0xFFF0D6, 0.45, 10) : null);
+      if (winLight) {
+        winLight.position.set(0, 0, 1.0);
+        this.opposingArchitecture.add(winLight);
+      }
     }
 
     // Opposing Wall Studio Console & Decor
@@ -182,11 +185,13 @@ export class StudioTheme {
     this.softboxGroup.add(diffuser);
     this.disposables.push(diffuserGeo);
 
-    // Local Softbox Glow Light
-    const softboxGlow = new _THREE.PointLight(0xFFF9EE, 0.90, 3.8);
-    softboxGlow.name = 'Studio_SoftboxGlow';
-    softboxGlow.position.set(0, 0, 0.36);
-    this.softboxGroup.add(softboxGlow);
+    // Local Softbox Glow Light (Desktop/High-End)
+    if (!isMobile) {
+      const softboxGlow = new _THREE.PointLight(0xFFF9EE, 0.90, 3.8);
+      softboxGlow.name = 'Studio_SoftboxGlow';
+      softboxGlow.position.set(0, 0, 0.36);
+      this.softboxGroup.add(softboxGlow);
+    }
 
     const armGeo = new _THREE.CylinderGeometry(0.012, 0.012, 0.38, 12);
     const arm = new _THREE.Mesh(armGeo, this.materials.armMat);

@@ -30,6 +30,21 @@ export const API_ROUTES = {
   WARDROBE_AI_TRIALS: '/api/wardrobe/trials',
   OUTFITS_GENERATE: '/api/outfits/generate',
 
+  // FASHN VTON v1.5 Photorealistic Pixel-Space Try-On
+  TRYON_V15_STATUS: '/api/tryon/v15/status',
+  TRYON_V15_RUN: '/api/tryon/v15/run',
+  TRYON_V15_JOB: '/api/tryon/v15/jobs/:id',
+
+  // Tencent Hunyuan3D-2.1 Image-to-3D & PBR Material Reconstruction
+  HUNYUAN3D_STATUS: '/api/3d/hunyuan/status',
+  HUNYUAN3D_GENERATE: '/api/3d/hunyuan/generate',
+  HUNYUAN3D_JOB: '/api/3d/hunyuan/jobs/:id',
+
+  // OpenTryOn Unified Fashion AI Registry & Situation Router
+  OPENTRYON_STATUS: '/api/opentryon/status',
+  OPENTRYON_INVOKE: '/api/opentryon/invoke',
+  OPENTRYON_PREPROCESS: '/api/opentryon/preprocess',
+
   // Saved Looks & Outfits
   SAVED_LOOKS: '/api/looks',
   SAVED_LOOK_DETAIL: '/api/looks/:id',

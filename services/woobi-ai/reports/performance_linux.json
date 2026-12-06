@@ -1,0 +1,86 @@
+{
+  "generated": "2026-12-06 18:03:09",
+  "system": {
+    "os": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "python": "3.11.18",
+    "logical_cpus": 4,
+    "physical_cpus": 4,
+    "memory": {
+      "ram_total_mb": 16087,
+      "ram_available_mb": 15016,
+      "process_rss_mb": 738,
+      "vram_total_mb": null,
+      "vram_free_mb": null,
+      "torch_allocated_mb": null,
+      "torch_peak_mb": null,
+      "disk_free_gb": 52.8
+    },
+    "nvidia_smi": null,
+    "torch": {
+      "version": "2.15.0+cu132",
+      "built_with_cuda": "13.2",
+      "cuda_available": false
+    },
+    "woobi_ai_home": "/home/user/Woobi/services/woobi-ai/.woobi-ai-home",
+    "device_preference": "auto",
+    "cpu_temperatures": null
+  },
+  "results": [
+    {
+      "name": "classify (mediapipe, no attributes)",
+      "cold_ms": 430.9,
+      "warm_p50_ms": 19.2,
+      "warm_max_ms": 21.0,
+      "rss_increase_mb": 126.8,
+      "process_rss_mb": 194,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "classify (mediapipe + colour/pattern)",
+      "cold_ms": 512.8,
+      "warm_p50_ms": 461.5,
+      "warm_max_ms": 479.9,
+      "rss_increase_mb": 166.0,
+      "process_rss_mb": 360,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "segment product (GrabCut 512px)",
+      "cold_ms": 383.5,
+      "warm_p50_ms": 335.6,
+      "warm_max_ms": 341.3,
+      "rss_increase_mb": 0.1,
+      "process_rss_mb": 360,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "segment person (MediaPipe multiclass)",
+      "cold_ms": 108.9,
+      "warm_p50_ms": 108.3,
+      "warm_max_ms": 109.1,
+      "rss_increase_mb": 0.5,
+      "process_rss_mb": 361,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "pose estimate (MediaPipe lite)",
+      "cold_ms": 104.9,
+      "warm_p50_ms": 40.4,
+      "warm_max_ms": 53.6,
+      "rss_increase_mb": 69.4,
+      "process_rss_mb": 430,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "analyze outfit (pose + seg + colour)",
+      "cold_ms": 143.0,
+      "warm_p50_ms": 157.7,
+      "warm_max_ms": 169.7,
+      "rss_increase_mb": 1.5,
+      "process_rss_mb": 432,
+      "vram_peak_mb": null
+    }
+  ]
+}

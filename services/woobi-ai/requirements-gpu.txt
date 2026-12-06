@@ -1,0 +1,7 @@
+# Optional CLIP / torch stack. Install torch FIRST from the CUDA index chosen by
+# scripts/windows/setup.ps1 (e.g. https://download.pytorch.org/whl/cu128), then:
+transformers==5.26.0
+safetensors==0.8.0
+tokenizers==0.23.3
+huggingface-hub==2.6.0
+# torch==2.15.0  (tested CPU-only in the build container; CUDA build must be verified on the laptop)

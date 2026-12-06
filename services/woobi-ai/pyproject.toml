@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "woobi-ai"
+version = "0.1.0"
+description = "Local, zero-cloud-cost AI services for the Woobi virtual wardrobe"
+requires-python = ">=3.10,<3.13"
+license = { text = "Proprietary - Troyz Solutions" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

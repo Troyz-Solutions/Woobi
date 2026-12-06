@@ -1,0 +1,55 @@
+{
+  "os": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "processor": "x86_64",
+  "python": "3.11.18",
+  "logical_cpus": 4,
+  "physical_cpus": 4,
+  "memory": {
+    "ram_total_mb": 16087,
+    "ram_available_mb": 15194,
+    "process_rss_mb": 512,
+    "vram_total_mb": null,
+    "vram_free_mb": null,
+    "torch_allocated_mb": null,
+    "torch_peak_mb": null,
+    "disk_free_gb": 52.8
+  },
+  "nvidia_smi": null,
+  "torch": {
+    "version": "2.15.0+cu132",
+    "built_with_cuda": "13.2",
+    "cuda_available": false
+  },
+  "woobi_ai_home": "/home/user/Woobi/services/woobi-ai/.woobi-ai-home",
+  "device_preference": "auto",
+  "cpu_temperatures": null,
+  "tools": {
+    "python_executable": "/home/user/Woobi/services/woobi-ai/.venv/bin/python",
+    "pip": "/home/user/Woobi/services/woobi-ai/.venv/bin/python: No module named pip",
+    "git": "git version 2.43.0",
+    "node": "v22.23.5",
+    "npm": "10.9.9",
+    "nvcc (CUDA toolkit)": null,
+    "nvidia-smi": null,
+    "py launcher (Windows)": null
+  },
+  "windows": {},
+  "python_packages": {
+    "torch": "2.15.0+cu132",
+    "torchvision": null,
+    "transformers": "5.26.0",
+    "mediapipe": "1.3.0",
+    "cv2": "5.1.0",
+    "numpy": "2.4.6",
+    "onnxruntime": null,
+    "fastapi": "0.165.2"
+  },
+  "assessment": {
+    "dedicated_vram_mb": null,
+    "note": "Only dedicated VRAM is counted. Windows 'shared GPU memory' is system RAM and is excluded.",
+    "tier": "no CUDA GPU: CPU-only (all baseline prototypes still work)",
+    "ram_ok": true,
+    "disk_ok": true
+  }
+}

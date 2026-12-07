@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-07 09:53:29",
+  "generated": "2026-12-07 10:57:08",
   "model": "openai/clip-vit-base-patch32",
   "cuda": {
     "person_portrait.jpg": {
       "category": [
         [
           "suit",
-          0.587
+          0.586
         ],
         [
           "shirt",
@@ -16,7 +16,7 @@
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.769
+          0.768
         ],
         [
           "short sleeve",
@@ -36,7 +36,7 @@
       "pattern": [
         [
           "checked",
-          0.276
+          0.278
         ],
         [
           "striped",
@@ -69,41 +69,41 @@
       "sleeve_length": [
         [
           "sleeveless",
-          0.344
+          0.348
         ],
         [
           "long sleeve",
-          0.261
+          0.26
         ]
       ],
       "neckline": [
         [
           "v-neck",
-          0.354
+          0.355
         ],
         [
           "scoop neck",
-          0.215
+          0.214
         ]
       ],
       "pattern": [
         [
           "solid",
-          0.467
+          0.47
         ],
         [
           "graphic print",
-          0.317
+          0.314
         ]
       ],
       "style": [
         [
           "sportswear",
-          0.919
+          0.918
         ],
         [
           "traditional",
-          0.039
+          0.04
         ]
       ],
       "precision": "float16"
@@ -112,7 +112,7 @@
       "category": [
         [
           "trousers",
-          0.835
+          0.836
         ],
         [
           "shorts",
@@ -122,21 +122,21 @@
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.484
+          0.479
         ],
         [
           "short sleeve",
-          0.193
+          0.195
         ]
       ],
       "neckline": [
         [
           "v-neck",
-          0.357
+          0.358
         ],
         [
           "scoop neck",
-          0.174
+          0.173
         ]
       ],
       "pattern": [
@@ -152,11 +152,11 @@
       "style": [
         [
           "formal",
-          0.403
+          0.402
         ],
         [
           "streetwear",
-          0.227
+          0.229
         ]
       ],
       "precision": "float16"
@@ -165,7 +165,7 @@
       "category": [
         [
           "t-shirt",
-          0.856
+          0.855
         ],
         [
           "shirt",
@@ -195,21 +195,21 @@
       "pattern": [
         [
           "graphic print",
-          0.526
+          0.523
         ],
         [
           "checked",
-          0.417
+          0.42
         ]
       ],
       "style": [
         [
           "sportswear",
-          0.414
+          0.411
         ],
         [
           "streetwear",
-          0.237
+          0.239
         ]
       ],
       "precision": "float16"
@@ -228,17 +228,17 @@
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.618
+          0.619
         ],
         [
           "short sleeve",
-          0.358
+          0.357
         ]
       ],
       "neckline": [
         [
           "v-neck",
-          0.363
+          0.362
         ],
         [
           "collared",
@@ -258,7 +258,7 @@
       "style": [
         [
           "sportswear",
-          0.449
+          0.447
         ],
         [
           "casual",
@@ -271,7 +271,7 @@
       "category": [
         [
           "t-shirt",
-          0.867
+          0.868
         ],
         [
           "shirt",
@@ -281,7 +281,7 @@
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.7
+          0.701
         ],
         [
           "short sleeve",
@@ -291,35 +291,37 @@
       "neckline": [
         [
           "v-neck",
-          0.353
+          0.352
         ],
         [
           "crew neck",
-          0.277
+          0.278
         ]
       ],
       "pattern": [
         [
           "solid",
-          0.597
+          0.595
         ],
         [
           "graphic print",
-          0.384
+          0.386
         ]
       ],
       "style": [
         [
           "sportswear",
-          0.434
+          0.435
         ],
         [
           "formal",
-          0.224
+          0.223
         ]
       ],
       "precision": "float16"
     },
+    "_load_s": 7.01,
+    "_warm_p50_ms": 24.7,
     "_peak_vram_allocated_mb": 309.4,
     "_peak_vram_reserved_mb": 318.0
   },
@@ -328,17 +330,17 @@
       "category": [
         [
           "suit",
-          0.587
+          0.586
         ],
         [
           "shirt",
-          0.101
+          0.102
         ]
       ],
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.769
+          0.768
         ],
         [
           "short sleeve",
@@ -358,7 +360,7 @@
       "pattern": [
         [
           "checked",
-          0.274
+          0.275
         ],
         [
           "striped",
@@ -368,11 +370,11 @@
       "style": [
         [
           "formal",
-          0.61
+          0.611
         ],
         [
           "traditional",
-          0.157
+          0.156
         ]
       ],
       "precision": "float32"
@@ -391,11 +393,11 @@
       "sleeve_length": [
         [
           "sleeveless",
-          0.345
+          0.349
         ],
         [
           "long sleeve",
-          0.261
+          0.26
         ]
       ],
       "neckline": [
@@ -411,17 +413,17 @@
       "pattern": [
         [
           "solid",
-          0.464
+          0.466
         ],
         [
           "graphic print",
-          0.319
+          0.317
         ]
       ],
       "style": [
         [
           "sportswear",
-          0.92
+          0.919
         ],
         [
           "traditional",
@@ -434,7 +436,7 @@
       "category": [
         [
           "trousers",
-          0.836
+          0.837
         ],
         [
           "shorts",
@@ -444,11 +446,11 @@
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.482
+          0.479
         ],
         [
           "short sleeve",
-          0.193
+          0.195
         ]
       ],
       "neckline": [
@@ -458,7 +460,7 @@
         ],
         [
           "scoop neck",
-          0.176
+          0.175
         ]
       ],
       "pattern": [
@@ -468,17 +470,17 @@
         ],
         [
           "graphic print",
-          0.022
+          0.021
         ]
       ],
       "style": [
         [
           "formal",
-          0.407
+          0.406
         ],
         [
           "streetwear",
-          0.227
+          0.228
         ]
       ],
       "precision": "float32"
@@ -487,11 +489,11 @@
       "category": [
         [
           "t-shirt",
-          0.857
+          0.856
         ],
         [
           "shirt",
-          0.127
+          0.128
         ]
       ],
       "sleeve_length": [
@@ -507,31 +509,31 @@
       "neckline": [
         [
           "collared",
-          0.546
+          0.545
         ],
         [
           "v-neck",
-          0.217
+          0.218
         ]
       ],
       "pattern": [
         [
           "graphic print",
-          0.529
+          0.526
         ],
         [
           "checked",
-          0.414
+          0.416
         ]
       ],
       "style": [
         [
           "sportswear",
-          0.412
+          0.41
         ],
         [
           "streetwear",
-          0.238
+          0.24
         ]
       ],
       "precision": "float32"
@@ -550,11 +552,11 @@
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.617
+          0.618
         ],
         [
           "short sleeve",
-          0.359
+          0.358
         ]
       ],
       "neckline": [
@@ -570,17 +572,17 @@
       "pattern": [
         [
           "striped",
-          0.566
+          0.567
         ],
         [
           "graphic print",
-          0.227
+          0.226
         ]
       ],
       "style": [
         [
           "sportswear",
-          0.448
+          0.447
         ],
         [
           "casual",
@@ -593,7 +595,7 @@
       "category": [
         [
           "t-shirt",
-          0.868
+          0.869
         ],
         [
           "shirt",
@@ -603,21 +605,21 @@
       "sleeve_length": [
         [
           "three-quarter sleeve",
-          0.7
+          0.701
         ],
         [
           "short sleeve",
-          0.252
+          0.251
         ]
       ],
       "neckline": [
         [
           "v-neck",
-          0.352
+          0.351
         ],
         [
           "crew neck",
-          0.276
+          0.277
         ]
       ],
       "pattern": [
@@ -633,14 +635,16 @@
       "style": [
         [
           "sportswear",
-          0.435
+          0.434
         ],
         [
           "formal",
-          0.226
+          0.227
         ]
       ],
       "precision": "float32"
-    }
+    },
+    "_load_s": 1.01,
+    "_warm_p50_ms": 94.8
   }
 }

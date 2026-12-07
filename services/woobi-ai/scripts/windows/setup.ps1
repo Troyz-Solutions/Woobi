@@ -77,7 +77,7 @@ try {
             foreach ($c in $candidates) {
                 if ($driverCuda -lt $c.v) { continue }
                 Write-Host "Trying torch from https://download.pytorch.org/whl/$($c.t)"
-                & $venvPy -m pip install torch --index-url "https://download.pytorch.org/whl/$($c.t)"
+                & $venvPy -m pip install torch torchvision --index-url "https://download.pytorch.org/whl/$($c.t)"
                 if ($LASTEXITCODE -ne 0) { continue }
                 $check = & $venvPy -c "import torch;print(torch.cuda.is_available())"
                 if ($check -match "True") { $torchOk = $true; Write-Host "CUDA build $($c.t) works"; break }
@@ -86,7 +86,7 @@ try {
         }
         if (-not $torchOk) {
             Write-Host "Installing CPU-only PyTorch (GPU features will fall back to CPU)" -ForegroundColor Yellow
-            & $venvPy -m pip install torch --index-url "https://download.pytorch.org/whl/cpu"
+            & $venvPy -m pip install torch torchvision --index-url "https://download.pytorch.org/whl/cpu"
         }
         & $venvPy -m pip install -r (Join-Path $ServiceDir "requirements-gpu.txt")
     }

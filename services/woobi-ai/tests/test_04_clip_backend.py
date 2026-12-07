@@ -54,6 +54,50 @@ def test_clip_backend_gpu_fp16():
     assert out["perf"]["vram_peak_mb"] < 4096
 
 
+def test_openclip_missing_files_is_clean_error(monkeypatch, tmp_path):
+    from woobi_ai.fashion_intelligence import openclip_backend
+    from woobi_ai.shared.errors import ModelUnavailableError
+    monkeypatch.setattr(openclip_backend.settings, "home", tmp_path)
+    with pytest.raises(ModelUnavailableError, match="download_models.py --fashion-siglip"):
+        openclip_backend.OpenClipFashionClassifier(model_id="Marqo/marqo-fashionSigLIP", device="cpu")
+
+
+def test_get_clip_classifier_selects_openclip(monkeypatch):
+    from woobi_ai.fashion_intelligence import clip_backend
+    from woobi_ai.shared.models import model_cache
+    model_cache.unload()
+    built = {}
+    monkeypatch.setattr(clip_backend.settings, "clip_model_id", "Marqo/marqo-fashionSigLIP")
+    monkeypatch.setattr(model_cache, "get", lambda key, factory: built.setdefault(key, factory))
+    from woobi_ai.fashion_intelligence.openclip_backend import OpenClipFashionClassifier
+    assert clip_backend.get_clip_classifier() is OpenClipFashionClassifier
+
+
+def _fashion_siglip_present() -> bool:
+    from woobi_ai.shared.config import OPENCLIP_MODELS, settings
+    spec = OPENCLIP_MODELS["Marqo/marqo-fashionSigLIP"]
+    return all((settings.models_dir / spec["dir"] / f).is_file() for _, _, f, _ in spec["files"])
+
+
+@pytest.mark.gpu
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA not available on this machine")
+def test_fashion_siglip_real_weights_gpu():
+    pytest.importorskip("open_clip")
+    if not _fashion_siglip_present():
+        pytest.skip("Marqo-FashionSigLIP not downloaded (scripts/download_models.py --fashion-siglip)")
+    from woobi_ai.fashion_intelligence.openclip_backend import OpenClipFashionClassifier
+    from woobi_ai.shared.config import settings
+    from woobi_ai.shared.image_io import load_rgb
+    clf = OpenClipFashionClassifier(model_id="Marqo/marqo-fashionSigLIP", device="cuda")
+    out = clf.classify(load_rgb(settings.examples_dir / "synthetic_tshirt_navy_striped.png"))
+    clf.close()
+    assert out["backend"] == "openclip_zero_shot:Marqo/marqo-fashionSigLIP"
+    assert out["precision"] == "float16"
+    assert out["predictions"][0]["category"] == "t-shirt"
+    assert out["attributes"]["pattern"]["label"] == "striped"
+    assert out["attributes"]["sleeve_length"]["label"] == "short sleeve"
+
+
 def test_clip_missing_weights_is_clean_error(monkeypatch):
     from woobi_ai.fashion_intelligence import clip_backend
     from woobi_ai.shared.errors import ModelUnavailableError

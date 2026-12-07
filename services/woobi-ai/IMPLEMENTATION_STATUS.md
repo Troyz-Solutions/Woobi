@@ -16,7 +16,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 | 3 | PyTorch CUDA verification | ✅ | **torch 2.14.1+cu130** (the cu130 index tops out at 2.14.1, not the 2.15 tested on CPU). CUDA available, sm_86, bf16 supported, cuDNN 9.24, 4095 MB dedicated VRAM. GPU **fp16 matmul 3.5 TFLOPS**. GPU tests all pass |
 | 4 | Dataset discovery & licensing | ✅ | `DATASET_CATALOG.md`, `LICENSE_AUDIT.md` |
 | 5 | Model selection | ✅ | `MODEL_CATALOG.md`. 3 MediaPipe models downloaded on the laptop (5.5 + 17.7 + 15.6 MB, SHA-256 checked) |
-| 6 | Fashion classification prototype | ✅ (MediaPipe) / ⚠️ (CLIP) | Real CLIP ViT-B/32 weights run on the RTX 3050. **GPU fp16: 32.5 ms vs CPU: 103 ms; peak VRAM 309 MB.** Category is accurate (5 of 5 plus 1 partial) and pattern 4 of 6. Sleeve (1 of 5) and neckline (0 of 3) are not usable yet. See `MODEL_CATALOG.md`, `reports/clip_eval_windows.json` |
+| 6 | Fashion classification prototype | ✅ (MediaPipe) / ✅ (Marqo-FashionSigLIP: category, sleeve, style) / ⚠️ (neckline unusable with both models) | Real CLIP ViT-B/32 weights run on the RTX 3050. **GPU fp16: 32.5 ms vs CPU: 103 ms; peak VRAM 309 MB.** Category is accurate (5 of 5 plus 1 partial) and pattern 4 of 6. Sleeve (1 of 5) and neckline (0 of 3) are not usable yet. See `MODEL_CATALOG.md`, `reports/clip_eval_windows.json` |
 | 7 | Garment segmentation prototype | ✅ | Passes on the laptop |
 | 8 | Pose estimation prototype | ✅ | Passes on the laptop |
 | 9 | FastAPI backend | ✅ | API tests pass on the laptop; start with `scripts/windows/run_api.ps1` |
@@ -62,6 +62,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 3. ✅ `download_models.py --clip`, `benchmark.py --clip` and `clip_eval.py` (2026-12-07). Free RAM before loading was 2.60 GB. The first download came to 1,158 MB because the weights were fetched twice (`.bin` + `.safetensors`). **Fixed:** the duplicate `pytorch_model.bin` was deleted (approved), and the default CLIP is now pinned to the safetensors revision, so the cache holds 584 MB. Verified that it loads offline and online with nothing re-downloaded, that predictions are identical before and after (30 of 30), and that the tests pass (44 of 44).
 4. ✅ FASHN VTON v1.5 benchmarked at 504×336 (2026-12-07). Nothing was downloaded: the 2.38 GB of weights were already on disk and their SHA-256 hashes verified. **Works: 37.8 s per try-on, 2.6 GB peak VRAM, 2.7 GB peak RAM.** Blocked for commercial use, because its human parser is NVIDIA-SegFormer non-commercial. See `MODEL_CATALOG.md` → Try-on.
 5. ⏳ Optional: re-run `benchmark.py` on the "Best performance" power plan to see whether the 2× CPU gap closes.
+6. ✅ Marqo-FashionSigLIP (2026-12-07): licence verified Apache-2.0, **815,105,031 B** downloaded (pinned safetensors only), new open_clip backend selected with `WOOBI_AI_CLIP_MODEL=Marqo/marqo-fashionSigLIP`. **GPU fp16 30.5 ms, 414 MB peak VRAM. Sleeve 5 of 5 (CLIP: 1 of 5).** 47 tests pass. Recommended as the default (decision pending). See `MODEL_CATALOG.md`.
 
 ## Known limitations (found during testing)
 

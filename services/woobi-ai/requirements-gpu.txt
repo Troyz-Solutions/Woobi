@@ -4,4 +4,8 @@ transformers==5.26.0
 safetensors==0.8.0
 tokenizers==0.23.3
 huggingface-hub==2.6.0
-# torch==2.15.0  (tested CPU-only in the build container; CUDA build must be verified on the laptop)
+# open_clip backend (Marqo-FashionSigLIP). torchvision must come from the same index as torch
+# (setup.ps1 installs both together); otherwise pip pulls the CPU-only PyPI torchvision.
+open_clip_torch==4.2.2
+timm==1.0.31
+# Verified on the RTX 3050 laptop (2026-12-07): torch 2.14.1+cu130, torchvision 0.29.1+cu130

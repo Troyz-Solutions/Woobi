@@ -17,6 +17,24 @@ DEFAULT_CLIP_MODEL = "openai/clip-vit-base-patch32"
 # (verified 2026-12-07 by comparing blob ids of both revisions).
 DEFAULT_CLIP_SAFETENSORS_REVISION = "c237dc49a33fc61debc9276459120b7eac67e7ef"
 
+# open_clip zero-shot models selectable with WOOBI_AI_CLIP_MODEL. Each is assembled into one local folder
+# (open_clip 'local-dir:' layout) from pinned files: (repo, revision, filename, size in bytes).
+# Only safetensors weights are fetched (the repos also hold .bin and ONNX copies, ~4.9 GB in total).
+OPENCLIP_MODELS: dict[str, dict] = {
+    "Marqo/marqo-fashionSigLIP": {  # Apache-2.0; fine-tuned from ViT-B-16-SigLIP (webli), Apache-2.0
+        "dir": "openclip/marqo-fashionSigLIP",
+        "logit_scale": 100.0,  # as in the model card's zero-shot example
+        "files": [
+            ("Marqo/marqo-fashionSigLIP", "c56244cc94f92419e8369fa71efdaf403b124ce8", "open_clip_config.json", 881),
+            ("Marqo/marqo-fashionSigLIP", "c56244cc94f92419e8369fa71efdaf403b124ce8", "open_clip_model.safetensors", 812_658_408),
+            # text_cfg.hf_tokenizer_name = timm/ViT-B-16-SigLIP; local-dir loads the tokenizer from the same folder
+            ("timm/ViT-B-16-SigLIP", "41f575766f40e752fdd1383e9565b7f02388c1c4", "tokenizer.json", 2_422_934),
+            ("timm/ViT-B-16-SigLIP", "41f575766f40e752fdd1383e9565b7f02388c1c4", "tokenizer_config.json", 20_608),
+            ("timm/ViT-B-16-SigLIP", "41f575766f40e752fdd1383e9565b7f02388c1c4", "special_tokens_map.json", 2_200),
+        ],
+    },
+}
+
 
 def _default_home() -> Path:
     if platform.system() == "Windows":

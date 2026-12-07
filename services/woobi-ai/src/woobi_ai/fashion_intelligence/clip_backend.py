@@ -104,6 +104,20 @@ class ClipFashionClassifier:
         self.model = model.eval().to(self.device, dtype=self.dtype)
         self._text_cache: dict[str, Any] = {}
 
+    # --- encoder hooks (overridden by the open_clip backend) ---------------------------------
+    def _encode_text(self, texts: list[str]):
+        tok = {k: v.to(self.device) for k, v in self._tokenize(texts).items()}
+        e = self.model.get_text_features(**tok)
+        return e if isinstance(e, self.torch.Tensor) else e.pooler_output
+
+    def _encode_image(self, rgb: np.ndarray):
+        pix = {k: v.to(self.device, dtype=self.dtype) for k, v in self._preprocess(rgb).items()}
+        e = self.model.get_image_features(**pix)
+        return e if isinstance(e, self.torch.Tensor) else e.pooler_output
+
+    def _logit_scale(self) -> float:
+        return float(self.model.logit_scale.exp()) if hasattr(self.model, "logit_scale") else 100.0
+
     def _text_embeddings(self, group: str):
         if group in self._text_cache:
             return self._text_cache[group]
@@ -112,9 +126,7 @@ class ClipFashionClassifier:
         embs = []
         with torch.inference_mode():
             for label in labels:
-                tok = {k: v.to(self.device) for k, v in self._tokenize(PROMPT_SETS[group][label]).items()}
-                e = self.model.get_text_features(**tok)
-                e = e if isinstance(e, torch.Tensor) else e.pooler_output
+                e = self._encode_text(PROMPT_SETS[group][label])
                 e = e / e.norm(dim=-1, keepdim=True)
                 embs.append(e.mean(0))
         t = torch.stack(embs)
@@ -146,12 +158,10 @@ class ClipFashionClassifier:
 
     def _run(self, rgb: np.ndarray) -> dict[str, Any]:
         torch = self.torch
-        pix = {k: v.to(self.device, dtype=self.dtype) for k, v in self._preprocess(rgb).items()}
         with torch.inference_mode():
-            img = self.model.get_image_features(**pix)
-            img = img if isinstance(img, torch.Tensor) else img.pooler_output
+            img = self._encode_image(rgb)
             img = img / img.norm(dim=-1, keepdim=True)
-            scale = float(self.model.logit_scale.exp()) if hasattr(self.model, "logit_scale") else 100.0
+            scale = self._logit_scale()
             results: dict[str, list] = {}
             for group in PROMPT_SETS:
                 labels, txt = self._text_embeddings(group)
@@ -173,4 +183,11 @@ class ClipFashionClassifier:
 
 
 def get_clip_classifier() -> ClipFashionClassifier:
+    """The zero-shot classifier for WOOBI_AI_CLIP_MODEL: open_clip models (e.g. Marqo-FashionSigLIP) or HF CLIP."""
+    from ..shared.config import OPENCLIP_MODELS
+
+    if settings.clip_model_id in OPENCLIP_MODELS:
+        from .openclip_backend import OpenClipFashionClassifier
+
+        return model_cache.get("clip", OpenClipFashionClassifier)
     return model_cache.get("clip", ClipFashionClassifier)

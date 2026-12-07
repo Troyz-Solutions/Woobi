@@ -53,11 +53,59 @@ Next steps (not implemented):
 - Re-tune the sleeve and neckline prompts, or switch to a fashion-tuned model (Marqo-FashionSigLIP, below).
 - Treat confidence below about 0.4 as "unknown".
 
+## Marqo-FashionSigLIP (implemented and measured 2026-12-07)
+
+| Model | Source | Licence | Disk | VRAM (measured) | Speed (measured, laptop) | Tested |
+|---|---|---|---|---|---|---|
+| Marqo-FashionSigLIP (ViT-B/16 SigLIP, fashion fine-tune) | `Marqo/marqo-fashionSigLIP` @ `c56244c` (weights + config) and `timm/ViT-B-16-SigLIP` @ `41f5757` (tokenizer) | **Apache-2.0 (verified)** | **815,105,031 B** in `C:\Woobi-AI\models\openclip\marqo-fashionSigLIP`. Only the safetensors weights are fetched; the repo also holds `.bin`, a duplicate safetensors and ONNX variants (4.9 GB in total) | **414 MB allocated / 432 MB reserved** (fp16) | **GPU fp16: 30.5 ms** warm p50; **CPU fp32: 248 ms** | ✅ Laptop GPU and CPU. GPU and CPU top-1 agree on 30 of 30 predictions. API path verified |
+
+**How to enable:**
+
+1. `pip install -r requirements-gpu.txt` (adds `open_clip_torch==4.2.2` and `timm==1.0.31`).
+2. `python scripts/download_models.py --fashion-siglip`
+3. Set `WOOBI_AI_CLIP_MODEL=Marqo/marqo-fashionSigLIP` and call `/api/ai/fashion/classify?backend=clip`.
+
+The backend is `fashion_intelligence/openclip_backend.py`. It loads from the local folder only (open_clip `local-dir:`), so it never downloads at runtime. It uses the same prompts, output format and fp16/CPU/OOM policy as the CLIP backend.
+
+### Side by side on the 6 example images (GPU fp16, top-1)
+
+Same ground truth and markers as the CLIP table above. Both models were measured by `scripts/clip_eval.py`: 10 warm calls, text embeddings cached.
+
+| Image | Attribute | CLIP ViT-B/32 | Marqo-FashionSigLIP |
+|---|---|---|---|
+| Suit portrait | category / sleeve / neckline / pattern / style | ✅ suit 0.59 / ❌ three-quarter / ❌ scoop / ❌ checked 0.28 / ✅ formal 0.61 | ✅ suit **0.91** / ✅ **long sleeve** 0.45 / ❌ crew 0.37 (collared 2nd, 0.30) / ❌ checked 0.49 / ✅ formal **0.92** |
+| Yoga photo | " | ⚠️ shorts 0.50 / ✅ sleeveless 0.34 / ❌ v-neck / ✅ solid 0.47 / ✅ sportswear 0.92 | ⚠️ shorts 0.78 / ✅ sleeveless **0.88** / ❌ v-neck 0.34 (crew 2nd, 0.32) / ❌ striped 0.47 (reads the yellow side panels as stripes) / ✅ sportswear 0.96 |
+| Beige trousers | " | ✅ trousers 0.84 / n/a / n/a / ✅ solid 0.94 / ⚠️ formal 0.40 | ✅ trousers 0.92 / n/a / n/a / ✅ solid 0.96 / ✅ **casual** 0.57 |
+| Green checked tee | " | ✅ t-shirt / ❌ three-quarter / ❌ collared / ❌ graphic print / ⚠️ sportswear | ✅ t-shirt 0.87 / ✅ **short sleeve 0.95** / ⚠️ v-neck 0.50 / ✅ **checked 0.82** / ⚠️ streetwear 0.52 |
+| Navy striped tee | " | ✅ t-shirt / ❌ three-quarter / ⚠️ v-neck / ✅ striped 0.57 / ⚠️ sportswear | ✅ t-shirt 0.94 / ✅ **short sleeve 0.92** / ⚠️ v-neck 0.57 / ✅ striped **0.99** / ⚠️ streetwear 0.62 |
+| Red solid tee | " | ✅ t-shirt / ❌ three-quarter / ⚠️ v-neck / ✅ solid 0.60 / ⚠️ sportswear | ✅ t-shirt 0.96 / ✅ **short sleeve 0.96** / ⚠️ v-neck 0.63 / ✅ solid 0.83 / ⚠️ sportswear 0.36 |
+
+| Score (clear cases) | CLIP ViT-B/32 | Marqo-FashionSigLIP |
+|---|---|---|
+| Category | 5/5 + 1 partial | 5/5 + 1 partial, with higher confidence (0.87–0.96 vs 0.59–0.88) |
+| **Sleeve** | **1/5** | **5/5** |
+| Neckline | 0/3 | 0/2. The other 3 are notch-neck drawings read as v-neck. **Still not usable** |
+| Pattern | 4/6 (wrong on checked tee and suit) | 4/6 (all 4 flat-lays right, with high confidence; wrong on both real photos) |
+| Style | 2/2 photos; flat-lays lean "sportswear" | 3/3 clear (trousers → casual); tees split between streetwear and sportswear |
+| GPU fp16 warm p50 | 24.7 ms | 30.5 ms |
+| CPU fp32 warm p50 | 94.8 ms | 248 ms |
+| Peak VRAM (allocated) | 309 MB | 414 MB |
+| Cold load (GPU) | 7.0 s | 13.6 s |
+| Disk | 577 MB | 815 MB |
+
+**Recommendation: make Marqo-FashionSigLIP the default zero-shot model, and keep CLIP ViT-B/32 as a fallback.**
+
+- **Why Marqo:** sleeve length goes from unusable to 5 of 5, style is better, and category confidence is much higher. All of that costs only about 6 ms and about 105 MB of VRAM on the GPU.
+- **Why keep CLIP:** it is the better fallback for machines without a GPU, because it is 2.6× faster on CPU.
+- **Neckline:** unreliable for both models. Hide it, or show it only when confidence is at least 0.6.
+- **Pattern:** combine the model's label with the OpenCV heuristic (good on flat-lays) rather than trusting either alone on real photos.
+
+The default in `config.py` is unchanged (still CLIP) until you decide. Switching it is a one-line change plus making `setup.ps1` download it.
+
 ## Evaluated, not adopted
 
 | Model | Licence | Fits 4 GB? | Verdict |
 |---|---|---|---|
-| Marqo-FashionSigLIP (~200M params) | Apache-2.0 (unverified) | Likely (~0.8 GB fp16) | Best next upgrade for fashion attributes. Verify the licence, then swap in via `WOOBI_AI_CLIP_MODEL` (needs an open_clip loader; not implemented yet) |
 | SegFormer-B2 clothes (mattmdjaga) | MIT card, ATR training data | Yes (~0.3 GB) | 18 fine-grained clothing classes. Blocked on training-data provenance (ATR is research-only) |
 | RTMPose / DWPose (ONNX) | Apache-2.0 | Yes | Higher accuracy than MediaPipe and already used inside FASHN VTON. Adopt if MediaPipe accuracy is insufficient |
 | YOLO11-pose / -seg | AGPL-3.0 | Yes | Excluded: licence |

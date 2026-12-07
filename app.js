@@ -8832,6 +8832,7 @@
             photoBack: meta.photoBack || null,
             hdColor: meta.hdColor || null,
             color: meta.color || (meta.hdColor && meta.hdColor.intHex !== undefined ? meta.hdColor.intHex : null),
+            aiAttributes: meta.aiAttributes || null,
             timestamp: Date.now(),
             condition: 'clean',
             fit: 'perfect'
@@ -8930,6 +8931,7 @@
   async function openClothingCamera(category = 'shirt') {
     closeClothingCaptureMenu();
     closeClothingReview();
+    warmUpGarmentAi(); // load the on-device models while the user frames the garment
 
     const modal = document.getElementById('clothingCaptureCameraModal');
     if (!modal) return;
@@ -9195,9 +9197,12 @@
     if (silFrame) silFrame.classList.add('hidden');
     if (liveControls) liveControls.classList.add('hidden');
     if (reviewControls) reviewControls.classList.remove('hidden');
+
+    runGarmentAiSuggestions(canvas, finalDataUrl);
   }
 
   function retakeClothingPhoto() {
+    resetGarmentAiPanel();
     currentClothingPhotoDataUrl = null;
     if (clothingCurrentSide === 'front') {
       capturedGarmentDraft.front = null;
@@ -9251,7 +9256,9 @@
       photoFront: primaryPhoto,
       photoBack: captureItem.photoBack || null,
       patternSwatch: captureItem.patternSwatch || null,
-      pattern: sg?.pattern || 'solid',
+      pattern: (captureItem.aiAttributes && captureItem.aiAttributes.pattern && captureItem.aiAttributes.pattern !== 'unknown')
+        ? captureItem.aiAttributes.pattern : (sg?.pattern || 'solid'),
+      aiAttributes: captureItem.aiAttributes || null,
       sleeveType: sg?.sleeve_type || null,
       collarType: sg?.collar_type || null,
       structuredGarment: sg || null,
@@ -9345,10 +9352,12 @@
     const hdColor = capturedGarmentDraft.hdColor || null;
     const patternSwatch = capturedGarmentDraft.patternSwatch || null;
 
+    const aiAttributes = takeGarmentAiMetadata();
     const res = engine.addConfirmedPhoto(activeCat, frontPhoto, {
       photoFront: frontPhoto,
       photoBack: backPhoto,
       patternSwatch: patternSwatch,
+      ...(aiAttributes ? { aiAttributes } : {}),
       structuredGarment: capturedGarmentDraft.structuredGarment || null,
       hdColor: hdColor,
       color: hdColor?.intHex || (hdColor?.hex ? parseInt(hdColor.hex.slice(1), 16) : null)
@@ -9411,6 +9420,165 @@
   function triggerClothingFileInput() {
     const input = document.getElementById('clothingFileInput');
     if (input) input.click();
+  }
+
+  // ===========================================================================================
+  // ON-DEVICE GARMENT AI SUGGESTIONS (MediaPipe in the page; photos never leave the device)
+  // Suggests type, colours and pattern after a garment photo is taken or picked, and offers an
+  // AI cutout. Everything stays editable; nothing is applied without the user seeing it.
+  // ===========================================================================================
+  const GARMENT_AI_TYPES = ['top', 'knitwear', 'outerwear', 'suit', 'dress', 'trousers', 'skirt', 'footwear',
+    'hosiery', 'swimwear', 'sleepwear', 'underwear', 'headwear', 'accessory', 'bag', 'jewellery', 'apron', 'textile'];
+  const GARMENT_AI_SLOT = { top: 'shirt', knitwear: 'shirt', outerwear: 'shirt', suit: 'shirt', dress: 'shirt',
+    swimwear: 'shirt', sleepwear: 'shirt', underwear: 'shirt', apron: 'shirt', textile: 'shirt',
+    trousers: 'pant', skirt: 'pant', footwear: 'shoe', hosiery: 'shoe' };
+  const GARMENT_AI_PATTERNS = ['solid', 'striped', 'checked', 'patterned', 'unknown'];
+  const GARMENT_AI_COLOURS = ['black', 'charcoal', 'grey', 'silver', 'white', 'cream', 'beige', 'khaki', 'brown', 'tan',
+    'camel', 'red', 'burgundy', 'maroon', 'coral', 'pink', 'hot pink', 'orange', 'mustard', 'yellow', 'olive', 'green',
+    'mint', 'teal', 'turquoise', 'sky blue', 'blue', 'navy', 'denim', 'purple', 'lavender'];
+  let garmentAiState = { requestId: 0, result: null, edits: null, photos: null, bgMode: 'auto' };
+
+  function isGarmentAiEnabled() {
+    const flags = (typeof window !== 'undefined' && window.WOOBI_FEATURES) || {};
+    return flags.onDeviceGarmentAI !== false && typeof window !== 'undefined' && !!window.WoobiOnDeviceAI;
+  }
+
+  function warmUpGarmentAi() {
+    if (isGarmentAiEnabled()) window.WoobiOnDeviceAI.warmUp().catch(err => console.warn('On-device AI warm-up failed:', err));
+  }
+
+  function resetGarmentAiPanel() {
+    garmentAiState = { requestId: garmentAiState.requestId + 1, result: null, edits: null, photos: null, bgMode: 'auto' };
+    const panel = document.getElementById('garmentAiPanel');
+    if (panel) { panel.classList.add('hidden'); panel.innerHTML = ''; }
+  }
+
+  /** Run after the existing on-device processing; `rawCanvas` is the unprocessed photo. */
+  function runGarmentAiSuggestions(rawCanvas, processedDataUrl) {
+    if (!isGarmentAiEnabled() || clothingCurrentSide !== 'front') return;
+    const panel = document.getElementById('garmentAiPanel');
+    if (!panel) return;
+    // copy now: the capture canvas is reused for the next shot
+    const copy = document.createElement('canvas');
+    copy.width = rawCanvas.width;
+    copy.height = rawCanvas.height;
+    copy.getContext('2d').drawImage(rawCanvas, 0, 0);
+    const requestId = ++garmentAiState.requestId;
+    garmentAiState.result = null;
+    garmentAiState.photos = { auto: processedDataUrl, none: copy.toDataURL('image/jpeg', 0.92), ai: null };
+    garmentAiState.bgMode = 'auto';
+    panel.innerHTML = '<div class="garment-ai-head"><span>✨ AI suggestions</span><span class="garment-ai-status">Analysing on this device…</span></div>';
+    panel.classList.remove('hidden');
+    window.WoobiOnDeviceAI.analyze(copy, { withCutout: true }).then((result) => {
+      if (requestId !== garmentAiState.requestId) return; // a newer photo replaced this one
+      garmentAiState.result = result;
+      garmentAiState.photos.ai = result.cutoutDataUrl || null;
+      const top = result.suggestion;
+      garmentAiState.edits = {
+        type: top ? top.category : null,
+        colours: (result.colours || []).slice(0, 3).map(c => ({ name: c.name, hex: c.hex })),
+        pattern: result.pattern ? result.pattern.label : 'unknown',
+        edited: false
+      };
+      renderGarmentAiPanel();
+    }).catch((err) => {
+      if (requestId !== garmentAiState.requestId) return;
+      console.warn('On-device garment AI failed:', err);
+      panel.innerHTML = '<div class="garment-ai-head"><span>✨ AI suggestions</span><span class="garment-ai-status">Unavailable on this device</span></div>';
+    });
+  }
+
+  function renderGarmentAiPanel() {
+    const panel = document.getElementById('garmentAiPanel');
+    const r = garmentAiState.result, e = garmentAiState.edits;
+    if (!panel || !r || !e) return;
+    const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const label = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Unknown';
+    const top = r.suggestion;
+    const conf = top ? Math.round(top.confidence * 100) : 0;
+    const activeCat = getClothingCaptureEngine().getActiveCategory();
+    const slot = e.type ? GARMENT_AI_SLOT[e.type] : null;
+    const slotNames = { shirt: 'Shirts', pant: 'Pants', shoe: 'Shoes' };
+    const typeOptions = GARMENT_AI_TYPES.map(t => `<option value="${t}"${t === e.type ? ' selected' : ''}>${label(t)}</option>`).join('');
+    const patternOptions = GARMENT_AI_PATTERNS.map(p => `<option value="${p}"${p === e.pattern ? ' selected' : ''}>${label(p)}</option>`).join('');
+    const colourChips = e.colours.map((c, i) => `<span class="garment-ai-colour"><i style="background:${esc(c.hex || '#888')}"></i>${esc(label(c.name))}` +
+      `<button type="button" onclick="app.removeGarmentAiColour(${i})" title="Remove colour" aria-label="Remove ${esc(c.name)}">×</button></span>`).join('');
+    const addColour = `<select class="garment-ai-add-colour" onchange="app.addGarmentAiColour(this.value); this.value='';" aria-label="Add a colour">` +
+      `<option value="">+ Colour</option>${GARMENT_AI_COLOURS.map(n => `<option value="${n}">${label(n)}</option>`).join('')}</select>`;
+    const slotHint = (slot && slot !== activeCat)
+      ? `<div class="garment-ai-slot">Looks like ${label(e.type)}, which goes in <b>${slotNames[slot]}</b>. <button type="button" onclick="app.applyGarmentAiSlot('${slot}')">Move to ${slotNames[slot]}</button></div>`
+      : '';
+    const bgBtn = (mode, text, disabled) => `<button type="button" class="${garmentAiState.bgMode === mode ? 'active' : ''}"${disabled ? ' disabled' : ''} onclick="app.setGarmentAiBackground('${mode}')">${text}</button>`;
+    panel.innerHTML = `
+      <div class="garment-ai-head"><span>✨ AI suggestions</span><span class="garment-ai-status">${top ? `${conf}% sure · on-device` : 'Not sure · on-device'}</span></div>
+      <div class="garment-ai-row"><label for="garmentAiType">Type</label><select id="garmentAiType" onchange="app.editGarmentAi('type', this.value)">${e.type ? '' : '<option value="" selected>Choose…</option>'}${typeOptions}</select></div>
+      ${slotHint}
+      <div class="garment-ai-row"><label>Colours</label><div class="garment-ai-colours">${colourChips}${addColour}</div></div>
+      <div class="garment-ai-row"><label for="garmentAiPattern">Pattern</label><select id="garmentAiPattern" onchange="app.editGarmentAi('pattern', this.value)">${patternOptions}</select></div>
+      <div class="garment-ai-row"><label>Background</label><div class="garment-ai-bg">${bgBtn('auto', 'Standard', false)}${bgBtn('ai', 'AI cutout', !garmentAiState.photos?.ai)}${bgBtn('none', 'Original', false)}</div></div>`;
+    panel.classList.remove('hidden');
+  }
+
+  function editGarmentAi(field, value) {
+    if (!garmentAiState.edits) return;
+    garmentAiState.edits[field] = value || null;
+    garmentAiState.edits.edited = true;
+    renderGarmentAiPanel();
+  }
+
+  function removeGarmentAiColour(index) {
+    if (!garmentAiState.edits) return;
+    garmentAiState.edits.colours.splice(index, 1);
+    garmentAiState.edits.edited = true;
+    renderGarmentAiPanel();
+  }
+
+  function addGarmentAiColour(name) {
+    if (!name || !garmentAiState.edits) return;
+    if (!garmentAiState.edits.colours.some(c => c.name === name)) garmentAiState.edits.colours.push({ name, hex: null });
+    garmentAiState.edits.edited = true;
+    renderGarmentAiPanel();
+  }
+
+  /** Move the pending photo to the suggested wardrobe slot without retaking it. */
+  function applyGarmentAiSlot(slot) {
+    const engine = getClothingCaptureEngine();
+    if (!engine.canAdd(slot)) {
+      showToast(`⚠️ ${slot.toUpperCase()} slots are full`);
+      return;
+    }
+    engine.setActiveCategory(slot);
+    ['shirt', 'pant', 'shoe'].forEach(k => {
+      const tab = document.getElementById(`camTab${k.charAt(0).toUpperCase()}${k.slice(1)}`);
+      if (tab) tab.classList.toggle('active', k === slot);
+    });
+    updateClothingCameraBadges();
+    renderGarmentAiPanel();
+    showToast(`✓ Will save to ${slot === 'pant' ? 'Pants' : slot === 'shoe' ? 'Shoes' : 'Shirts'}`);
+  }
+
+  function setGarmentAiBackground(mode) {
+    const photos = garmentAiState.photos;
+    if (!photos || !photos[mode]) return;
+    garmentAiState.bgMode = mode;
+    currentClothingPhotoDataUrl = photos[mode];
+    capturedGarmentDraft.front = photos[mode];
+    const previewImg = document.getElementById('clothingCapturedPreview');
+    if (previewImg) previewImg.src = photos[mode];
+    renderGarmentAiPanel();
+  }
+
+  /** Metadata stored with the confirmed garment (user-edited values win). */
+  function takeGarmentAiMetadata() {
+    const r = garmentAiState.result, e = garmentAiState.edits;
+    if (!r || !e) return null;
+    return {
+      type: e.type, colours: e.colours.map(c => c.name), pattern: e.pattern, background: garmentAiState.bgMode,
+      editedByUser: !!e.edited,
+      suggested: { type: r.suggestion ? r.suggestion.category : null, confidence: r.suggestion ? r.suggestion.confidence : null,
+        colours: (r.colours || []).slice(0, 3).map(c => c.name), pattern: r.pattern ? r.pattern.label : null },
+      source: 'on-device', model: 'mediapipe_efficientnet_lite0+selfie_multiclass', at: new Date().toISOString()
+    };
   }
 
   function handleClothingFileSelected(event) {
@@ -9502,6 +9670,8 @@
         if (silFrame) silFrame.classList.add('hidden');
         if (liveControls) liveControls.classList.add('hidden');
         if (reviewControls) reviewControls.classList.remove('hidden');
+
+        runGarmentAiSuggestions(tempCanvas, finalDataUrl);
       };
       img.src = rawDataUrl;
     };
@@ -9546,6 +9716,21 @@
     if (silFrame) silFrame.classList.add('hidden');
     if (liveControls) liveControls.classList.add('hidden');
     if (reviewControls) reviewControls.classList.remove('hidden');
+
+    if (isGarmentAiEnabled()) {
+      const samplePath = currentClothingPhotoDataUrl;
+      const sampleImg = new Image();
+      sampleImg.onload = () => {
+        if (currentClothingPhotoDataUrl !== samplePath) return;
+        const c = document.createElement('canvas');
+        const s = Math.min(1, 1024 / Math.max(sampleImg.naturalWidth, sampleImg.naturalHeight));
+        c.width = Math.max(1, Math.round(sampleImg.naturalWidth * s));
+        c.height = Math.max(1, Math.round(sampleImg.naturalHeight * s));
+        c.getContext('2d').drawImage(sampleImg, 0, 0, c.width, c.height);
+        runGarmentAiSuggestions(c, samplePath);
+      };
+      sampleImg.src = samplePath;
+    }
   }
 
   function openClothingReview() {
@@ -11232,7 +11417,17 @@
     });
   }
 
+  function isAiTryOnEnabled() {
+    const flags = (typeof window !== 'undefined' && window.WOOBI_FEATURES) || {};
+    return flags.aiTryOn === true;
+  }
+
   function openFashnTryOnModal(presetItem = null) {
+    // Feature flag: photoreal try-on needs a GPU service that is not part of this release.
+    if (!isAiTryOnEnabled()) {
+      showToast('✨ AI Try-On is coming soon');
+      return;
+    }
     const modal = document.getElementById('fashnTryOnModal');
     if (!modal) return;
     const menu = document.getElementById('mannequinDropdownMenu');
@@ -11768,6 +11963,12 @@
     flipClothingCamera,
     triggerClothingFileInput,
     handleClothingFileSelected,
+    editGarmentAi,
+    removeGarmentAiColour,
+    addGarmentAiColour,
+    applyGarmentAiSlot,
+    setGarmentAiBackground,
+    isAiTryOnEnabled,
     loadSampleClothingPhoto,
     startClothingFoldAssistant,
     stopClothingFoldAssistant,

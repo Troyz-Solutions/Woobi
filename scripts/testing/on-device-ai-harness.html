@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Resolve app-relative asset paths (libs/, assets/) from the repo root, like index.html does. -->
+  <base href="/">
+  <title>Woobi on-device AI harness</title>
+</head>
+<body>
+  <p id="status">loading</p>
+  <script type="module">
+    import { getOnDeviceGarmentAI } from '/modules/backend/wardrobe-ai/OnDeviceGarmentAI.js';
+    const ai = getOnDeviceGarmentAI();
+    // Driven over CDP by scripts/testing/on-device-ai-browser-test.mjs
+    window.__analyzeDataUrl = async (dataUrl) => {
+      const img = new Image();
+      img.src = dataUrl;
+      await img.decode();
+      const r = await ai.analyze(img, { withCutout: true });
+      return {
+        suggestion: r.suggestion, predictions: r.predictions.map(p => ({ category: p.category, confidence: p.confidence, slot: p.slot })),
+        imagenet_top5: r.imagenet_top5, colours: r.colours, pattern: r.pattern, mode: r.segmentation_mode,
+        garment: r.garment, image_size: r.image_size, timings_ms: r.timings_ms, cutout_bytes: r.cutoutDataUrl ? r.cutoutDataUrl.length : 0
+      };
+    };
+    try {
+      await ai.init();
+      window.__aiReady = { ok: true, loadMs: ai.loadMs };
+    } catch (e) {
+      window.__aiReady = { ok: false, error: String(e && e.stack || e) };
+    }
+    document.getElementById('status').textContent = JSON.stringify(window.__aiReady);
+  </script>
+</body>
+</html>

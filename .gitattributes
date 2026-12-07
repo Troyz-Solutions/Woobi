@@ -27,3 +27,8 @@
 *.woff binary
 *.woff2 binary
 *.ttf binary
+
+# On-device AI runtime & models (MediaPipe Tasks WASM + TFLite)
+*.wasm binary
+*.tflite binary
+*.task binary

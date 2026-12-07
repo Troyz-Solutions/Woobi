@@ -36,10 +36,13 @@ def detect_pattern(rgb: np.ndarray, mask: np.ndarray | None = None) -> dict:
     hist = hist / hist.sum()
     top = np.sort(hist)[::-1]
     peak_idx = np.argsort(hist)[::-1]
-    # two dominant orientations ~90 degrees apart -> checks; one -> stripes
+    # two dominant orientations ~90 degrees apart -> checks; one -> stripes.
+    # A second orientation only counts if it holds >= 10% of strong edges: with perfectly clean stripes
+    # every edge falls in one bin and the "second peak" is an arbitrary empty bin (was labelled checked).
     sep = abs(int(peak_idx[0]) - int(peak_idx[1])) * 10
     sep = min(sep, 180 - sep)
-    if top[0] + top[1] > 0.55 and sep < 30:
+    single = top[1] < 0.1
+    if top[0] + top[1] > 0.55 and (sep < 30 or single):
         label, conf = "striped", top[0] + top[1]
     elif top[0] + top[1] > 0.5 and 70 <= sep <= 110:
         label, conf = "checked", top[0] + top[1]

@@ -75,6 +75,7 @@ const testSuites = [
 
   // 9. AI Digital Wardrobe Engine - Asynchronous SAM 2 & Scoring Heuristics
   { name: 'AI Digital Wardrobe Engine (10 Tests)', path: 'modules/backend/wardrobe-ai/WardrobeAiEngine.test.js', isNodeTest: true },
+  { name: 'On-Device Garment AI Attributes (10 Tests)', path: 'modules/backend/wardrobe-ai/GarmentAttributes.test.js', isNodeTest: true },
   { name: 'FASHN VTON v1.5 Backend Orchestrator (5 Tests)', path: 'modules/backend/fashn-vton/FashnVtonService.test.js', isNodeTest: true },
   { name: 'Hunyuan3D-2.1 3D & PBR Material Service (4 Tests)', path: 'modules/backend/hunyuan3d/Hunyuan3DService.test.js', isNodeTest: true },
   { name: 'OpenTryOn Registry & Situation Router (3 Tests)', path: 'modules/backend/opentryon/OpenTryOnService.test.js', isNodeTest: true }
@@ -111,7 +112,7 @@ for (const suite of testSuites) {
 
 console.log('\n======================================================');
 console.log(`TOTAL SUITES: ${totalSuites} | PASSED: ${passedSuites} | FAILED: ${failedSuites}`);
-console.log('TOTAL VERIFIED TESTS: 656');
+console.log('TOTAL VERIFIED TESTS: 666');
 console.log('======================================================');
 
 if (failedSuites > 0) {

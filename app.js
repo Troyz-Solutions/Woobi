@@ -11417,6 +11417,80 @@
     });
   }
 
+  // ===========================================================================================
+  // OPEN-SOURCE NOTICES (Settings). Licence texts are bundled files; nothing is fetched remotely.
+  // ===========================================================================================
+  const OPEN_SOURCE_NOTICES = [
+    { name: 'MediaPipe Tasks Vision 1.3.0 (@mediapipe/tasks-vision)', licence: 'Apache License 2.0', copyright: 'Copyright Google LLC',
+      use: 'On-device garment suggestions and cutout', files: ['libs/mediapipe/tasks-vision/LICENSE', 'libs/mediapipe/tasks-vision/NOTICE'],
+      modified: 'Modified by Woobi: vision_bundle.mjs was changed to disable usage logging (the bundled logger that sent usage data to odml.pa.googleapis.com is replaced by an inert stub). No other changes.' },
+    { name: 'MediaPipe models: EfficientNet-Lite0 image classifier, selfie_multiclass_256x256 segmenter', licence: 'Apache License 2.0', copyright: 'Copyright Google LLC',
+      use: 'On-device garment type and clothes mask', files: ['libs/mediapipe/tasks-vision/LICENSE'] },
+    { name: 'MediaPipe Face Mesh 0.4.1633559619 (@mediapipe/face_mesh)', licence: 'Apache License 2.0', copyright: 'Copyright Google LLC',
+      use: 'Face landmarks for the personalised 3D avatar', files: ['libs/mediapipe/face_mesh/LICENSE'] },
+    { name: 'DM Serif Display', licence: 'SIL Open Font License 1.1', copyright: 'Copyright 2014-2018 Adobe, with Reserved Font Name ‘Source’. Copyright 2019 Google LLC.',
+      use: 'Typography', files: ['libs/fonts/OFL-dm-serif-display.txt'] },
+    { name: 'Plus Jakarta Sans', licence: 'SIL Open Font License 1.1', copyright: 'Copyright 2020 The Plus Jakarta Sans Project Authors',
+      use: 'Typography', files: ['libs/fonts/OFL-plus-jakarta-sans.txt'] },
+    { name: 'Playfair Display', licence: 'SIL Open Font License 1.1', copyright: 'Copyright 2017 The Playfair Display Project Authors, with Reserved Font Name “Playfair Display”',
+      use: 'Typography', files: ['libs/fonts/OFL-playfair-display.txt'] },
+    { name: 'Caveat', licence: 'SIL Open Font License 1.1', copyright: 'Copyright 2014 The Caveat Project Authors',
+      use: 'Typography (sign-in)', files: ['libs/fonts/OFL-caveat.txt'] }
+  ];
+
+  function openOpenSourceNotices() {
+    let overlay = document.getElementById('openSourceNoticesOverlay');
+    if (overlay) { overlay.classList.remove('hidden'); return; }
+    const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    overlay = document.createElement('div');
+    overlay.id = 'openSourceNoticesOverlay';
+    overlay.className = 'oss-notices-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Open-source notices');
+    overlay.innerHTML = `
+      <div class="oss-notices-sheet">
+        <div class="oss-notices-header">
+          <h2>Open-source notices</h2>
+          <button type="button" class="oss-notices-close" onclick="app.closeOpenSourceNotices()" aria-label="Close">×</button>
+        </div>
+        <p class="oss-notices-intro">Woobi includes the following open-source software, models and fonts. All of them run on your device.</p>
+        ${OPEN_SOURCE_NOTICES.map((n, i) => `
+          <section class="oss-notice">
+            <h3>${esc(n.name)}</h3>
+            <div class="oss-notice-meta">${esc(n.licence)} · ${esc(n.copyright)}</div>
+            <div class="oss-notice-use">${esc(n.use)}</div>
+            ${n.modified ? `<div class="oss-notice-modified">${esc(n.modified)}</div>` : ''}
+            <div class="oss-notice-files">${n.files.map((f, j) => `<button type="button" onclick="app.showOpenSourceLicenceText(${i}, ${j}, this)">View ${esc(f.split('/').pop())}</button>`).join('')}</div>
+            <pre class="oss-notice-text hidden"></pre>
+          </section>`).join('')}
+      </div>`;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOpenSourceNotices(); });
+    document.body.appendChild(overlay);
+  }
+
+  function closeOpenSourceNotices() {
+    const overlay = document.getElementById('openSourceNoticesOverlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
+  async function showOpenSourceLicenceText(noticeIndex, fileIndex, button) {
+    const notice = OPEN_SOURCE_NOTICES[noticeIndex];
+    const pre = button && button.closest('.oss-notice') ? button.closest('.oss-notice').querySelector('.oss-notice-text') : null;
+    if (!notice || !pre) return;
+    const file = notice.files[fileIndex];
+    if (!pre.classList.contains('hidden') && pre.dataset.file === file) { pre.classList.add('hidden'); return; }
+    pre.textContent = 'Loading…';
+    pre.dataset.file = file;
+    pre.classList.remove('hidden');
+    try {
+      const res = await fetch(file); // bundled file, same origin
+      pre.textContent = res.ok ? await res.text() : `Licence file not found: ${file}`;
+    } catch (err) {
+      pre.textContent = `Could not open ${file}`;
+    }
+  }
+
   function isAiTryOnEnabled() {
     const flags = (typeof window !== 'undefined' && window.WOOBI_FEATURES) || {};
     return flags.aiTryOn === true;
@@ -11969,6 +12043,9 @@
     applyGarmentAiSlot,
     setGarmentAiBackground,
     isAiTryOnEnabled,
+    openOpenSourceNotices,
+    closeOpenSourceNotices,
+    showOpenSourceLicenceText,
     loadSampleClothingPhoto,
     startClothingFoldAssistant,
     stopClothingFoldAssistant,

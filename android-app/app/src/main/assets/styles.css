@@ -24137,3 +24137,77 @@ body.theme-dark .btn-ai-save-all-decomposed {
   color: #222B1E;
   vertical-align: middle;
 }
+/* ==========================================================================
+   Open-source notices overlay (Settings)
+   ========================================================================== */
+.oss-notices-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(20, 18, 14, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.oss-notices-overlay.hidden { display: none; }
+.oss-notices-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #FAF9F6;
+  color: #2b2620;
+  border-radius: 20px 20px 0 0;
+  padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+  font-size: 14px;
+}
+.oss-notices-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.oss-notices-header h2 { margin: 0; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 22px; }
+.oss-notices-close {
+  border: none;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+}
+.oss-notices-intro { opacity: 0.75; margin: 8px 0 12px; }
+.oss-notice { border-top: 1px solid rgba(0, 0, 0, 0.08); padding: 12px 0; }
+.oss-notice h3 { margin: 0 0 4px; font-size: 15px; }
+.oss-notice-meta { font-size: 12px; opacity: 0.8; }
+.oss-notice-use { font-size: 12px; opacity: 0.65; margin-top: 2px; }
+.oss-notice-modified {
+  margin-top: 6px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(75, 88, 66, 0.1);
+}
+.oss-notice-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.oss-notice-files button {
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: transparent;
+  border-radius: 999px;
+  padding: 5px 12px;
+  min-height: 32px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  color: inherit;
+}
+.oss-notice-text {
+  margin: 8px 0 0;
+  max-height: 40vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+  line-height: 1.45;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 8px;
+}
+.oss-notice-text.hidden { display: none; }

@@ -203,7 +203,10 @@ class MainActivity : ComponentActivity() {
                                 fileName.endsWith(".webp", true) -> "image/webp"
                                 fileName.endsWith(".js", true) || fileName.endsWith(".mjs", true) -> "text/javascript"
                                 fileName.endsWith(".wasm", true) -> "application/wasm"
-                                fileName.endsWith(".tflite", true) || fileName.endsWith(".task", true) -> "application/octet-stream"
+                                fileName.endsWith(".tflite", true) || fileName.endsWith(".task", true) ||
+                                    fileName.endsWith(".data", true) || fileName.endsWith(".binarypb", true) -> "application/octet-stream"
+                                fileName.endsWith(".woff2", true) -> "font/woff2"
+                                fileName.endsWith(".txt", true) -> "text/plain"
                                 fileName.endsWith(".css", true) -> "text/css"
                                 fileName.endsWith(".html", true) -> "text/html"
                                 else -> "application/octet-stream"

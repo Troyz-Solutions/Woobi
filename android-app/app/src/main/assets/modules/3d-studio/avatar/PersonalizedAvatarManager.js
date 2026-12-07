@@ -699,9 +699,8 @@ export class PersonalizedAvatarManager {
 				}, 3500);
 
 				const script = document.createElement('script');
-				script.src =
-					'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js';
-				script.crossOrigin = 'anonymous';
+				// bundled locally (libs/mediapipe/face_mesh, Apache-2.0) so face tracking works offline
+				script.src = 'libs/mediapipe/face_mesh/face_mesh.js';
 				script.async = true;
 				script.onload = () => {
 					clearTimeout(timeout);
@@ -886,8 +885,8 @@ export class PersonalizedAvatarManager {
 
 				try {
 					const faceMesh = new FaceMeshClass({
-						locateFile: (file) =>
-							`https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`,
+						// local SIMD build only; without WASM SIMD the load fails and the analytical fallback is used
+						locateFile: (file) => `libs/mediapipe/face_mesh/${file}`,
 					});
 
 					faceMesh.setOptions({

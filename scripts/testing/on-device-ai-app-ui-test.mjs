@@ -119,7 +119,27 @@ try {
   const aiAssets = duringAi.filter(u => /mediapipe|models\/ai/.test(u)).map(u => u.replace(`http://127.0.0.1:${PORT}/`, ''));
   check('MediaPipe runtime + models served locally', aiAssets.some(u => u.endsWith('.wasm')) && aiAssets.filter(u => u.endsWith('.tflite')).length === 2, aiAssets.join(', '));
   const externalPageLoad = [...new Set(requests.filter(r => r.t < aiStart && !local(r.url)).map(r => new URL(r.url).host))];
-  console.log(`info: hosts contacted by the existing page before the AI flow: ${externalPageLoad.join(', ') || 'none'}`);
+  check('page load contacts no external host (fonts + face mesh bundled)', externalPageLoad.length === 0, externalPageLoad.join(', '));
+  const pageAssets = requests.map(r => r.url.replace(`http://127.0.0.1:${PORT}/`, ''));
+  check('fonts served locally', pageAssets.some(u => u.startsWith('libs/fonts/') && u.endsWith('.woff2')) && pageAssets.includes('libs/fonts/fonts.css'));
+  check('face mesh served locally', pageAssets.includes('libs/mediapipe/face_mesh/face_mesh.js') && await evaluate('typeof window.FaceMesh === "function"'));
+  const fmStart = Date.now();
+  const fmOk = await evaluate(`(async () => { const fm = new FaceMesh({ locateFile: (f) => 'libs/mediapipe/face_mesh/' + f });
+      fm.setOptions({ maxNumFaces: 1, refineLandmarks: true }); await fm.initialize(); await fm.close(); return true; })()`).catch(e => e.message);
+  const fmFiles = requests.filter(r => r.t >= fmStart).map(r => r.url.replace(`http://127.0.0.1:${PORT}/`, '')).filter(u => /face_mesh/.test(u));
+  check('face mesh runtime initialises from local SIMD files', fmOk === true && fmFiles.some(u => u.endsWith('simd_wasm_bin.wasm')) && fmFiles.some(u => u.endsWith('packed_assets.data')),
+    fmOk === true ? fmFiles.map(u => u.split('/').pop()).join(', ') : String(fmOk));
+  check('web fonts actually applied', await evaluate(`document.fonts.check('16px "Plus Jakarta Sans"') && document.fonts.check('16px "DM Serif Display"')`));
+
+  // Open-source notices (Settings)
+  await evaluate('app.openOpenSourceNotices(); true');
+  const notices = await evaluate(`[...document.querySelectorAll('#openSourceNoticesOverlay .oss-notice h3')].map(h => h.textContent)`);
+  check('open-source notices list MediaPipe, face mesh and fonts', notices.length >= 7 && notices.some(n => /tasks-vision/.test(n)) && notices.some(n => /face_mesh/.test(n)) && notices.some(n => /Caveat/.test(n)), `${notices.length} entries`);
+  check('notices state the usage-logging modification', await evaluate(`/disable usage logging/.test(document.querySelector('#openSourceNoticesOverlay .oss-notice-modified')?.textContent || '')`));
+  await evaluate(`document.querySelector('#openSourceNoticesOverlay .oss-notice-files button').click(); true`);
+  const licenceText = await waitFor(`(() => { const t = document.querySelector('#openSourceNoticesOverlay .oss-notice-text')?.textContent || ''; return /Apache License/.test(t) ? t.length : 0; })()`, 10000);
+  check('licence text opens from the bundled file', licenceText > 5000, `${licenceText} chars`);
+  await evaluate('app.closeOpenSourceNotices(); true');
   const aiExceptions = exceptions.filter(e => /garment|OnDeviceGarmentAI|GarmentAttributes|mediapipe|vision_bundle/i.test(e));
   check('no exceptions from the AI code', aiExceptions.length === 0, aiExceptions.slice(0, 2).join(' | '));
   console.log(`info: ${exceptions.length} page exception(s) in total${exceptions.length ? ': ' + exceptions.slice(0, 3).map(e => e.split('\n')[0]).join(' | ') : ''}`);

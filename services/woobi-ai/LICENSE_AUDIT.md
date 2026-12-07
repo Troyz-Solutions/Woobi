@@ -25,6 +25,7 @@ This audit is not legal advice. Have counsel review it before launch.
 | MediaPipe Pose Landmarker *lite* | Pose (prototype 3) | Apache-2.0 | MediaPipe repo LICENSE fetched (Apache-2.0). The per-model card on ai.google.dev was **unreachable** | ✅ (confirm the model card) |
 | MediaPipe selfie_multiclass_256x256 | Person and clothes segmentation (prototype 2) | Apache-2.0 | Same as above | ✅ (confirm the model card) |
 | MediaPipe EfficientNet-Lite0 classifier | Category classifier (prototype 1) | Apache-2.0 (weights trained on ImageNet) | Same as above. Note: ImageNet images themselves are research-licensed, but the trained weights are distributed under Apache-2.0 | ✅ (confirm the card; legal view on ImageNet-trained weights) |
+| MediaPipe Tasks vision 1.3.0 (`@mediapipe/tasks-vision`: JS bundle + WASM) | On-device runtime inside the Woobi app (2026-12-07) | Apache-2.0 | npm package `license` field and bundled LICENSE; tarball SHA-512 matched npm's integrity value. LICENSE and NOTICE (1.3 MB of third-party notices) ship in `libs/mediapipe/tasks-vision/`. **Modified:** the usage logger (POSTs to `odml.pa.googleapis.com`) was replaced with an inert stub by `scripts/patch-mediapipe-telemetry.mjs`. Apache-2.0 §4(b) requires a notice that the file was changed | ✅ (add the change notice and NOTICE to the app's open-source screen) |
 | OpenCV GrabCut / k-means | Product segmentation, colour | Apache-2.0 (OpenCV ≥ 4.5) | Library licence | ✅ |
 | openai/clip-vit-base-patch32 | Optional zero-shot attributes | MIT (model repo) | **Unverified** (HF unreachable). OpenAI's model card discourages deployed use without domain testing | ⚠️ |
 | Marqo/marqo-fashionSigLIP (rev `c56244c`) | Optional zero-shot attributes (open_clip backend) | Apache-2.0 | **Verified 2026-12-07**: the HF licence tag is `license:apache-2.0`, the card metadata says "License: apache-2.0", and the GitHub repo `marqo-ai/marqo-FashionCLIP` says "Apache-2.0 license". Card: *"fine-tuned from ViT-B-16-SigLIP (webli)"*. **The fine-tuning data is not disclosed** | ✅ (licence). Note the undisclosed training data for counsel |
@@ -75,6 +76,7 @@ This audit is not legal advice. Have counsel review it before launch.
 
 ## Obligations to carry into the product
 
+- **The Android app now ships MediaPipe Tasks vision and two MediaPipe models.** Its open-source notices screen must include `libs/mediapipe/tasks-vision/LICENSE` and `NOTICE`, plus a line saying `vision_bundle.mjs` was modified to disable usage logging.
 - **Apache-2.0** (MediaPipe models, OpenCV, and if used, Marqo-FashionSigLIP, the SigLIP tokenizer, timm and DWPose): include the licence and NOTICE text in the app's open-source notices screen.
 - **MIT / BSD** (open_clip, tiktoken, torchvision): keep the copyright notices if the server stack is distributed.
 - **MIT** (Fashion-MNIST, if a model trained on it ships): keep the copyright notice.

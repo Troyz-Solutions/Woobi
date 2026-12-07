@@ -20,7 +20,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 | 7 | Garment segmentation prototype | ✅ | Passes on the laptop |
 | 8 | Pose estimation prototype | ✅ | Passes on the laptop |
 | 9 | FastAPI backend | ✅ | API tests pass on the laptop; start with `scripts/windows/run_api.ps1` |
-| 10 | Woobi integration docs | ✅ | `integration/WOOBI_INTEGRATION.md` (not wired into the app) |
+| 10 | Woobi integration | ✅ | `integration/WOOBI_INTEGRATION.md`. The app runs an on-device port (checklist item 10); the Python API is not called by the app |
 | 11 | Tests & final report | ✅ | **Laptop: 44 passed, 0 failed, 0 skipped** (`reports/test_results_windows.json`). Container: 41 passed, 3 skipped (GPU) |
 
 ## Laptop GPU test results
@@ -85,6 +85,17 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
    - **Results: 1 pass, 5 minor issue, 18 fail.**
    - **Causes:** cluttered garment photos (props and background bleed in), side poses, and folded garments. The only clean flat-lay worked on front-facing people. The parser isn't used in this mode, so the swap didn't cause the failures.
    - **Kept out of the repo:** images, `SOURCES.md` and the contact sheet stay in `C:\Woobi-AI`. Only the anonymised table is committed: `reports/tryon_wide_test.md`.
+10. ✅ On-device AI inside the Woobi app (2026-12-07, approved plan, commit `ad5b726`). No server is needed.
+    - **Add-item flow:** after a camera shot, a file pick or the sample photo, an editable "AI suggestions" panel appears with type (and a "Move to Shirts/Pants/Shoes" hint), colours (remove/add), pattern, and Background (Standard / AI cutout / Original). The edited values are saved as `aiAttributes` on the wardrobe item.
+    - **Runtime:** MediaPipe Tasks vision 1.3.0 with EfficientNet-Lite0 and selfie_multiclass, bundled locally (≈ 47.6 MB). The usage-logging code was patched out. Pose is not shipped.
+    - **Try-on:** behind `WOOBI_FEATURES.aiTryOn` (default `false`). Both entry points show "Soon", and tapping shows a "coming soon" toast. The FASHN client code is intact.
+    - **Parity with this service:** category 16/16, pattern 16/16, top colour 15/16. The app UI test passes 14/14, with 0 external requests during the AI flow; `npm test` passes 51/51 suites. Details are in `MODEL_CATALOG.md` → "On-device in the Woobi app".
+    - **Bug fixed in both Python and JS:** perfectly clean stripes were labelled "checked", because the second orientation peak was an arbitrary empty bin. A second orientation now counts only if it holds at least 10% of strong edges. 60 Python tests pass.
+11. ⚠️ Release build (2026-12-07): **not built.**
+    - **No JDK or Android SDK on this laptop.** `java` is not on PATH, `JAVA_HOME`/`ANDROID_HOME` are unset, and there's no `%LOCALAPPDATA%\Android\Sdk` or `local.properties`. The project needs **JDK 21** (`JavaVersion.VERSION_21`), **Android SDK platform 36** with build-tools, AGP 9.0.1 and Gradle 9.1.0 (the wrapper downloads Gradle).
+    - **The upload keystore `android-app/upload-keystore.jks` is not on this laptop.** The owner chose to skip the signed build for now.
+    - **Done:** `npm run sync:android` (the WASM and both `.tflite` files are in `android-app/app/src/main/assets`, the bundle hash matches); `versionCode` 47 → **48** and `versionName` 2.0.27 → **2.0.28**. `MainActivity.kt` serves `.wasm` as `application/wasm` on its fallback path (WebViewAssetLoader already does).
+    - **Not done:** `bundleRelease`, `jarsigner -verify`, the .aab size. Expected size increase from the AI files ≈ 47.6 MB raw (`.tflite` and `.wasm` compress poorly).
 
 ## Known limitations (found during testing)
 
@@ -97,7 +108,10 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 
 ## Not done (by design or by approval rule)
 
-- No changes to existing Woobi app files. The service lives entirely in `services/woobi-ai/`.
+- The Woobi app does **not** call this Python service. Since 2026-12-07 (item 10) the app runs its own on-device port of the classifier, colours and pattern code. The approved, additive app changes are in `app.js`, `index.html`, `styles.css`, `server.js` (MIME types), `MainActivity.kt` (MIME types) and `scripts/testing/run-all-tests.js`.
+- **No signed release .aab** (item 11): the JDK, Android SDK and upload keystore are missing.
+- **Signing passwords are hard-coded** in `android-app/app/build.gradle.kts`, and have been in git history since `d548e97`. Recommended: move them to a gitignored `key.properties` and reset the upload key in Play Console.
+- **The app still loads Google Fonts and the face-mesh scripts from jsdelivr** at start-up. That code was already there; the new AI code makes no network calls.
 - The woobi-ai try-on endpoint still returns 501. Try-on is served by the separate FASHN sidecar (`services/fashn-vton/server.py`), which now uses this service's `/api/ai/tryon/parse` instead of the non-commercial parser. It takes about 37 s per call on the RTX 3050, so it needs to run as a background job.
 - No large datasets, no training jobs, no paid or cloud resources.
 

@@ -57,6 +57,12 @@
     href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
     rel="stylesheet">
 
+  <!-- Feature flags (override before this line by defining window.WOOBI_FEATURES) -->
+  <script>
+    window.WOOBI_FEATURES = Object.assign({ onDeviceGarmentAI: true, aiTryOn: false }, window.WOOBI_FEATURES || {});
+    document.documentElement.classList.toggle('ai-tryon-off', !window.WOOBI_FEATURES.aiTryOn);
+  </script>
+
   <!-- Three.js 3D WebGL Engine, OrbitControls, MeshoptDecoder, DRACOLoader & GLTFLoader (Deferred for fast paint) -->
   <script src="libs/three.min.js" defer></script>
   <script src="libs/OrbitControls.js" defer></script>
@@ -865,6 +871,7 @@
               <div class="user-face-btn-container" id="fashnTryOnBtnContainer">
                 <button type="button" class="select-mannequin-btn ai-tryon-pill" id="fashnTryOnPillBtn" onclick="app.openFashnTryOnModal()" title="Photorealistic AI Try-On (FASHN VTON v1.5)">
                   <span class="mannequin-btn-text">✨ AI Try-On</span>
+                  <span class="ai-soon-badge">Soon</span>
                 </button>
               </div>
 
@@ -5188,7 +5195,7 @@
 
       <div class="sheet-footer-action" style="display: flex; flex-direction: column; gap: 10px;">
         <button type="button" class="btn-fashn-tryon-entry" onclick="app.openModalGarmentInFashn()" style="background: linear-gradient(135deg, #222B1E 0%, #4B5842 100%); color: #FAF9F6; border: none; border-radius: 14px; padding: 13px 18px; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;">
-          <span>✨</span> Photorealistic AI Try-On (FASHN v1.5)
+          <span>✨</span> Photorealistic AI Try-On (FASHN v1.5) <span class="ai-soon-badge">Coming soon</span>
         </button>
         <button class="btn-olive-primary" onclick="app.saveModalConditionChanges()">
           Save Condition & Fit
@@ -5888,6 +5895,9 @@
           </div>
           <span class="clothing-hd-color-code" id="clothingHdColorText">Fabric HD Colors Matched</span>
         </div>
+
+        <!-- On-device AI suggestions (type, colours, pattern, cutout); filled by app.js, editable -->
+        <div class="garment-ai-panel hidden" id="garmentAiPanel" aria-live="polite"></div>
         <div class="clothing-review-buttons-row">
           <button type="button" class="clothing-btn-retake" onclick="app.retakeClothingPhoto()">
             ↺ Retake
@@ -6238,6 +6248,8 @@
   <script type="module" src="modules/3d-studio-features/avatar-customization/UserFaceMeshEngine.js?v=20261115_personalized_head9"></script>
   <script type="module" src="modules/3d-studio-features/index.js"></script>
   <script type="module" src="modules/settings/index.js"></script>
+  <!-- On-device garment AI (MediaPipe runtime + models load lazily from libs/ and assets/; no network) -->
+  <script type="module" src="modules/backend/wardrobe-ai/OnDeviceGarmentAI.js"></script>
   <script src="assets/brick-wall-data.js?v=20261105_v1" defer></script>
   <script src="assets/studio-textures-data.js?v=20261106_v1" defer></script>
   <script src="wardrobe-astra-material.js?v=20261105_v1" defer></script>

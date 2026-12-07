@@ -20,6 +20,22 @@ How to read the "Tested" column:
 
 All three MediaPipe models together: **≈ 0.42 GB process RSS** in the running API.
 
+## On-device in the Woobi app (shipped 2026-12-07, no server)
+
+The add-item flow runs two of the models above **inside the app's WebView** with MediaPipe Tasks vision 1.3.0 (`@mediapipe/tasks-vision`, Apache-2.0). Photos never leave the device.
+
+- **Bundled files:**
+  - `libs/mediapipe/tasks-vision/`: `vision_bundle.mjs`, the SIMD WASM (14.24 MB), LICENSE and NOTICE.
+  - `assets/models/ai/`: `efficientnet_lite0.tflite` (17.72 MB) and `selfie_multiclass_256x256.tflite` (15.61 MB).
+  - **Total ≈ 47.6 MB raw.** Pose Landmarker is **not** shipped (not used by add-item; owner decision).
+- **Telemetry:** the npm bundle contains a usage logger that POSTs to `odml.pa.googleapis.com` every 60 s, with no switch to turn it off. `scripts/patch-mediapipe-telemetry.mjs` replaces it with an inert stub (`--check` verifies). Re-run it after any upgrade of the package.
+- **Code:** `modules/backend/wardrobe-ai/GarmentAttributes.js` is a pure-JS port of this package's ImageNet→Woobi map, CIELAB k-means colours and pattern heuristic. `OnDeviceGarmentAI.js` is the MediaPipe loader; it only accepts same-origin asset URLs.
+- **Mask:** a person in the photo → the selfie_multiclass clothes class. Otherwise a border-colour flat-lay mask replaces GrabCut. Its IoU vs GrabCut is 0.95–0.995 on synthetic images and 0.58–0.96 on Pexels photos; it is weakest on white garments on light floors.
+- **Parity with Python** (`scripts/testing/ai-parity-check.mjs`, same mask, 16 images): **category 16/16, pattern 16/16, top colour 15/16.**
+- **In headless Chrome** (`scripts/testing/on-device-ai-browser-test.mjs`): the runtime and both models load in 640 ms; analysis takes about 590 ms per image (median); 0 external requests.
+- **App UI test** (`scripts/testing/on-device-ai-app-ui-test.mjs`): 14/14 checks pass, including suggestions, edits, AI cutout, the saved record, "coming soon" try-on, and no network requests during the AI flow.
+- **Limits** (shared with Python): cluttered photos mislabel (a plaid shirt → bag, a dress → swimwear), so every suggestion is editable. Not yet measured on a phone.
+
 ## Optional (implemented, weights downloaded on the laptop)
 
 | Model | Source | Licence | Disk | VRAM (measured) | RAM (measured) | Speed (measured, laptop) | Tested |

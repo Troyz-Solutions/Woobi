@@ -135,10 +135,30 @@ From `reports/performance_linux.md`:
 
 [README.md](../README.md) covers setup (Windows and Linux), Python usage, configuration variables and the layout. [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) has the resume checklist.
 
+## 16. Update 2026-12-07: laptop run, in-app AI and release build
+
+Sections 0–15 describe the cloud-container build on 2026-12-06. On 2026-12-07 everything was re-run on the RTX 3050 laptop; the details are in `IMPLEMENTATION_STATUS.md` (items 1–11).
+
+**Shipped (in the repo, tested):**
+
+- **Laptop setup and GPU verification:** 60 Python tests pass.
+- **Attribute models:** Marqo-FashionSigLIP is the default on CUDA (sleeve 5/5, 30.5 ms, 414 MB VRAM), and CLIP ViT-B/32 is used on CPU. Neckline is hidden unless confidence is above 0.6.
+- **FASHN VTON v1.5** runs on 4 GB VRAM (≈ 24–38 s per try-on, 2.6 GB VRAM). Its non-commercial human parser was replaced by an Apache-2.0 MediaPipe stand-in and removed from the commercial path.
+- **On-device AI in the Woobi app:** editable type, colour and pattern suggestions plus an AI cutout when adding a garment. It uses MediaPipe Tasks, bundled offline (≈ 47.6 MB), with the usage logging patched out. It matches the Python service: category 16/16, pattern 16/16, colour 15/16. **No user photo leaves the device** (verified in the app: 0 external requests during the AI flow).
+- **AI Try-On** is behind a feature flag (`WOOBI_FEATURES.aiTryOn = false`) and shows "coming soon".
+- **Android:** web assets synced into `android-app`; version bumped to **48 / 2.0.28**.
+
+**Not shipped:**
+
+- **Signed release .aab.** This laptop has no JDK or Android SDK, and the upload keystore is missing (the owner chose to skip the signed build). Nothing was uploaded to Play Console.
+- **Photoreal try-on in the app.** The wider test gave 1 pass, 5 minor issues and 18 fails out of 24 pairs. Cluttered garment photos and side poses fail, so try-on needs clean garment cutouts and a GPU server first.
+- **Pose Landmarker in the app.** It isn't used by add-item yet.
+- **Untested combinations:** no kurta flat-lay was found under a free licence (a long white dress was substituted), and on-device AI has not been timed on a phone.
+
 ## Decisions waiting on you
 
-1. **Run `audit.ps1` and `setup.ps1` on the laptop.** Or connect the laptop to a Claude Code session so this can be done directly.
-2. **Approve or decline the CLIP download.** It is about 600 MB from Hugging Face.
-3. **Decide whether to benchmark FASHN VTON v1.5 on the laptop.** It needs about 2.3 GB of downloads and is likely too big for 4 GB VRAM.
-4. **Decide whether to wire `/api/ai/*` into `ApiController.js`.** It is a small additive change.
+1. **Install the Android build tools, then build.** You need **JDK 21** (for example Android Studio, which bundles it, or `winget install Microsoft.OpenJDK.21`) and the **Android SDK with platform 36** (Android Studio → SDK Manager). Then put `upload-keystore.jks` in `android-app/` and run `npm run build:bundle`.
+2. **Signing passwords.** They are hard-coded in `build.gradle.kts` and in git history since `d548e97`. Move them to a gitignored `key.properties` and reset the upload key in Play Console.
+3. **Open-source notices screen.** Add the MediaPipe Tasks LICENSE/NOTICE and the "modified to disable usage logging" line to the app.
+4. **App start-up still uses the network.** Bundle Google Fonts and the jsdelivr face-mesh scripts if the app must be fully offline.
 5. **Commission a legal review** of the ⚠️ items in LICENSE_AUDIT.md before any commercial training or shipping.

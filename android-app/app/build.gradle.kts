@@ -11,8 +11,8 @@ android {
         applicationId = "com.woobi.fashion"
         minSdk = 24
         targetSdk = 36
-        versionCode = 47
-        versionName = "2.0.27"
+        versionCode = 48
+        versionName = "2.0.28"
         ndk {
             debugSymbolLevel = "FULL"
         }

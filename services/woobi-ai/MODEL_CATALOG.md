@@ -61,10 +61,62 @@ Next steps (not implemented):
 | SegFormer-B2 clothes (mattmdjaga) | MIT card, ATR training data | Yes (~0.3 GB) | 18 fine-grained clothing classes. Blocked on training-data provenance (ATR is research-only) |
 | RTMPose / DWPose (ONNX) | Apache-2.0 | Yes | Higher accuracy than MediaPipe and already used inside FASHN VTON. Adopt if MediaPipe accuracy is insufficient |
 | YOLO11-pose / -seg | AGPL-3.0 | Yes | Excluded: licence |
-| FASHN VTON v1.5 | Apache-2.0 (README) | Uncertain: ~2 GB bf16 weights + activations | See Module D. Benchmark on the laptop at 512 px with offload |
+| FASHN VTON v1.5 | Try-on weights Apache-2.0. **Its required human parser is non-commercial (NVIDIA SegFormer licence)** | **Yes at 504×336: 2.6 GB peak** | Works but slow (about 38 s). Not commercially usable as shipped. See "Try-on" below |
 | IDM-VTON, OOTDiffusion, CatVTON | CC BY-NC-SA | No (8–16 GB+) | Excluded: licence and VRAM |
 | Hunyuan3D-2.1 | Tencent community licence | No (≈10 GB shape, more for texture) | External compute only, after legal review |
 | TripoSR / InstantMesh (image to 3D) | MIT / Apache-2.0 (unverified) | Marginal / no (~6 GB+) | Research on external GPU; not on this laptop |
+
+## Try-on: FASHN VTON v1.5 on the RTX 3050 (measured 2026-12-07)
+
+**Verdict: works (fits in 4 GB), but too slow for interactive use, and not commercially cleared.**
+
+- **Speed:** about 38 s per try-on. That is fine for a background job ("your try-on is ready") but not for live preview.
+- **Licence:** the human parser it requires is non-commercial, so the pipeline cannot ship in Woobi as is.
+
+### Download and licences
+
+All files were **already on disk**: the untracked `services/fashn-vton/weights/` folder and the HF cache. Their SHA-256 hashes match HF's published values, so **0 bytes were downloaded** for this test.
+
+| Component | File | Size | Licence (verified on the model card / LICENSE) |
+|---|---|---|---|
+| Try-on model (1.0B params, bf16) | `fashn-ai/fashn-vton-1.5` → `model.safetensors` | 1,943,668,048 B | Apache-2.0 |
+| DWPose person detector | `fashn-ai/DWPose` → `yolox_l.onnx` | 216,746,733 B | Apache-2.0 |
+| DWPose whole-body keypoints | `fashn-ai/DWPose` → `dw-ll_ucoco_384.onnx` | 134,399,116 B | Apache-2.0 |
+| Human parser (SegFormer, 64M params, fp32) | `fashn-ai/fashn-human-parser` → `model.safetensors` | 256,146,352 B | **NVIDIA Source Code License for SegFormer, §3.3: "only may be used … non-commercially", meaning "research or evaluation purposes only".** Fine-tuned on FASHN's proprietary dataset |
+| **Total** | | **2,550,960,249 B (2.38 GB)** | |
+
+The pipeline calls the parser on every try-on to build the clothing-agnostic image and the garment mask. **Commercial use would mean replacing the parser with a commercially licensed one**, and the output quality would need to be re-validated afterwards. Get a legal review before any commercial use.
+
+### Benchmark
+
+- **Setup:**
+  - Script: `scripts/fashn_vton_bench.py`
+  - Report: `reports/tryon/fashn_vton_504x336.json`
+  - Environment: the repo `.venv` (torch 2.14.1+cu126), which already had `fashn_vton` installed
+  - Inputs: FASHN's example person and garment (`category="tops"`), 30 steps, CFG 1.5, seed 42
+- **Resolution:** the native size is 864×576. **504×336** is the closest 3:2 size near 512 px whose sides are multiples of the 12-px patch. Positions use RoPE, so no weights depend on the resolution.
+- **Offload:**
+  - The try-on transformer runs on the GPU in bf16.
+  - DWPose and the human parser run on the **CPU**.
+  - Weights load straight onto the GPU into a model built on the meta device. The upstream loader builds an fp32 copy on the CPU (about 4 GB of RAM) and briefly holds two copies on the GPU, so it is unlikely to fit in 4 GB of VRAM or the laptop's free RAM. That was not tested.
+
+| Metric | Result |
+|---|---|
+| Model load | 5.8 s |
+| **One try-on, end to end** | **37.8 s** (38.2 s in a second run) |
+| of which diffusion sampling on GPU (30 steps × 2 CFG passes) | 32.4 s (about 1.08 s per step) |
+| of which pose and parsing on CPU | 5.4 s |
+| VRAM after load (weights) | 1,864 MB |
+| **Peak VRAM**: torch allocated / reserved | **2,182 / 2,526 MB** |
+| **Peak VRAM**: whole GPU, `nvidia-smi` (includes CUDA context) | **2,621 MB of 4,096** (about 1.4 GB headroom) |
+| **Peak RAM** (process peak working set) | **2,679 MB** (free RAM before the run: 3.39 GB) |
+| OOM | None |
+
+**Output:** `reports/tryon/fashn_vton_504x336.png` (336×504). Side by side: `reports/tryon/fashn_vton_504x336_comparison.png`.
+
+- **Quality:** the garment (black tee with logo) transfers convincingly. The person's pose, face, hat, tattoo, trousers, boots and background are preserved.
+- **Limitations:** the output is low resolution and the logo text is soft.
+- **Not tested:** native 864×576 (about 3× the tokens; the weights would still fit, but the activations were not measured), and fewer sampling steps.
 
 ## Optimisation rules applied in code
 

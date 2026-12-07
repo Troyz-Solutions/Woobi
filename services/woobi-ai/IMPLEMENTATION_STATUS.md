@@ -60,7 +60,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 1. ✅ `audit.ps1` (2026-12-07)
 2. ✅ `setup.ps1 -Python "%APPDATA%\uv\python\cpython-3.11.18-windows-x86_64-none\python.exe"` (2026-12-07)
 3. ✅ `download_models.py --clip`, `benchmark.py --clip` and `clip_eval.py` (2026-12-07). Free RAM before loading was 2.60 GB. The HF cache came to **1,158 MB** rather than about 600 MB, because the weights were downloaded twice (`.bin` + `.safetensors`). The 577 MB `pytorch_model.bin` copy can be deleted once you approve.
-4. ⏳ **Needs approval (several GB):** benchmark FASHN VTON v1.5 at 512 px with CPU offload.
+4. ✅ FASHN VTON v1.5 benchmarked at 504×336 (2026-12-07). Nothing was downloaded: the 2.38 GB of weights were already on disk and their SHA-256 hashes verified. **Works: 37.8 s per try-on, 2.6 GB peak VRAM, 2.7 GB peak RAM.** Blocked for commercial use, because its human parser is NVIDIA-SegFormer non-commercial. See `MODEL_CATALOG.md` → Try-on.
 5. ⏳ Optional: re-run `benchmark.py` on the "Best performance" power plan to see whether the 2× CPU gap closes.
 
 ## Known limitations (found during testing)
@@ -75,7 +75,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 ## Not done (by design or by approval rule)
 
 - No changes to existing Woobi app files. The service lives entirely in `services/woobi-ai/`.
-- No try-on model was run. The endpoint returns 501 with a feasibility report.
+- The try-on endpoint still returns 501. FASHN VTON was benchmarked standalone (`scripts/fashn_vton_bench.py`) but is not wired into the API, both because of the parser licence and because it takes about 38 s per call.
 - No large datasets, no training jobs, no paid or cloud resources.
 
 ## Fixes made on 2026-12-07

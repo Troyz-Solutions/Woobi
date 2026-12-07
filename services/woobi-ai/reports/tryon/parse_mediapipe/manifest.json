@@ -1,0 +1,45 @@
+{
+  "model": {
+    "source": "services/fashn-vton/examples/data/model.webp",
+    "labels": "model.labels.png",
+    "size": [
+      683,
+      1024
+    ],
+    "person_found": true,
+    "parse_ms": 1808.4,
+    "label_share": {
+      "background": 0.6521,
+      "face": 0.0162,
+      "hair": 0.0024,
+      "top": 0.1146,
+      "pants": 0.1259,
+      "arms": 0.0337,
+      "hands": 0.0088,
+      "legs": 0.002,
+      "feet": 0.0014,
+      "torso": 0.0123,
+      "jewelry": 0.0307
+    }
+  },
+  "garment": {
+    "source": "services/fashn-vton/examples/data/garment.webp",
+    "labels": "garment.labels.png",
+    "size": [
+      576,
+      864
+    ],
+    "person_found": true,
+    "parse_ms": 283.6,
+    "label_share": {
+      "background": 0.4833,
+      "face": 0.0357,
+      "hair": 0.018,
+      "top": 0.3243,
+      "pants": 0.0322,
+      "arms": 0.073,
+      "hands": 0.0157,
+      "torso": 0.0178
+    }
+  }
+}

@@ -26,6 +26,7 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 from PIL import Image
 
@@ -85,9 +86,52 @@ class SmiPoller(threading.Thread):
         self.join(timeout=5)
 
 
+class PrecomputedParser:
+    """Stands in for FashnHumanParser with label maps made elsewhere (make_fashn_parse_maps.py).
+
+    Each predict() call is matched to a manifest entry by comparing a 32x32 thumbnail of the input with
+    thumbnails of the manifest's source images, then the stored map is resized (nearest) to the input.
+    """
+
+    def __init__(self, parse_dir: Path):
+        import cv2
+
+        self.cv2 = cv2
+        manifest = json.loads((parse_dir / "manifest.json").read_text(encoding="utf-8"))
+        self.entries = []
+        for stem, e in manifest.items():
+            src_path = Path(e["source"])
+            src = np.asarray(Image.open(src_path if src_path.is_absolute() else REPO / src_path).convert("RGB"))
+            labels = np.asarray(Image.open(parse_dir / e["labels"]))
+            self.entries.append((stem, self._thumb(src), labels))
+
+    def _thumb(self, rgb):
+        return self.cv2.resize(rgb, (32, 32), interpolation=self.cv2.INTER_AREA).astype(np.float32)
+
+    def predict(self, image):
+        img = np.asarray(image)
+        t = self._thumb(img)
+        stem, _, labels = min(self.entries, key=lambda e: float(np.mean((e[1] - t) ** 2)))
+        return self.cv2.resize(labels, (img.shape[1], img.shape[0]), interpolation=self.cv2.INTER_NEAREST)
+
+
+class RecordingParser:
+    """Wraps a parser and keeps every map it returns (in call order: person, then garment)."""
+
+    def __init__(self, inner):
+        self.inner, self.outputs = inner, []
+
+    def predict(self, image):
+        out = self.inner.predict(image)
+        self.outputs.append(np.asarray(out).astype(np.uint8))
+        return out
+
+
 class LowVramPipeline(TryOnPipeline):
-    def __init__(self, weights_dir: str, input_shape: tuple[int, int]):
+    def __init__(self, weights_dir: str, input_shape: tuple[int, int], parser: str = "fashn",
+                 parse_dir: Path | None = None):
         self._shape = input_shape
+        self._parser_kind, self._parse_dir = parser, parse_dir
         super().__init__(weights_dir=weights_dir, device="cuda")
 
     def _setup_tryon_model(self):
@@ -111,7 +155,10 @@ class LowVramPipeline(TryOnPipeline):
         self.pose_model = DWposeDetector(checkpoints_dir=os.path.join(self.weights_dir, "dwpose"), device="cpu")
 
     def _setup_hp_model(self):
-        self.hp_model = FashnHumanParser(device="cpu")
+        if self._parser_kind == "precomputed":
+            self.hp_model = RecordingParser(PrecomputedParser(self._parse_dir))
+        else:
+            self.hp_model = RecordingParser(FashnHumanParser(device="cpu"))
 
 
 def main() -> int:
@@ -122,32 +169,43 @@ def main() -> int:
     ap.add_argument("--person", default=str(FASHN / "examples" / "data" / "model.webp"))
     ap.add_argument("--garment", default=str(FASHN / "examples" / "data" / "garment.webp"))
     ap.add_argument("--category", default="tops")
+    ap.add_argument("--parser", choices=["fashn", "precomputed"], default="fashn",
+                    help="fashn = FASHN human parser (non-commercial); precomputed = maps from --parse-dir")
+    ap.add_argument("--parse-dir", type=Path, help="folder from make_fashn_parse_maps.py (with --parser precomputed)")
+    ap.add_argument("--masked", action="store_true",
+                    help="segmentation_free=False: mask the person's clothing using the parse map")
+    ap.add_argument("--name", default="", help="suffix for output file names")
     args = ap.parse_args()
     if args.height % 12 or args.width % 12:
         raise SystemExit("height and width must be multiples of 12 (patch size)")
     if not torch.cuda.is_available():
         raise SystemExit("CUDA not available")
+    if args.parser == "precomputed" and not args.parse_dir:
+        raise SystemExit("--parser precomputed needs --parse-dir")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    tag = f"{args.height}x{args.width}"
+    tag = f"{args.height}x{args.width}{('_' + args.name) if args.name else ''}"
     report = {"model": "fashn-ai/fashn-vton-1.5", "input_shape": [args.height, args.width], "steps": args.steps,
               "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
               "vram_total_mb": round(torch.cuda.get_device_properties(0).total_memory / 2**20),
-              "offload": "TryOnModel bf16 on GPU; DWPose + human parser on CPU"}
+              "offload": "TryOnModel bf16 on GPU; DWPose + human parser on CPU",
+              "parser": args.parser, "parse_dir": str(args.parse_dir) if args.parse_dir else None,
+              "segmentation_free": not args.masked}
     smi = SmiPoller()
     smi.start()
     time.sleep(1.0)
     torch.cuda.reset_peak_memory_stats()
     try:
         t0 = time.perf_counter()
-        pipe = LowVramPipeline(str(FASHN / "weights"), (args.height, args.width))
+        pipe = LowVramPipeline(str(FASHN / "weights"), (args.height, args.width), args.parser, args.parse_dir)
         torch.cuda.synchronize()
         report["load_s"] = round(time.perf_counter() - t0, 1)
         report["vram_after_load_mb"] = round(torch.cuda.memory_allocated() / 2**20)
         person = Image.open(args.person).convert("RGB")
         garment = Image.open(args.garment).convert("RGB")
         t1 = time.perf_counter()
-        result = pipe(person_image=person, garment_image=garment, category=args.category, num_timesteps=args.steps)
+        result = pipe(person_image=person, garment_image=garment, category=args.category, num_timesteps=args.steps,
+                      segmentation_free=not args.masked)
         torch.cuda.synchronize()
         report["tryon_s"] = round(time.perf_counter() - t1, 1)
         report["sampling_s_gpu"] = pipe.sampling_s
@@ -182,6 +240,10 @@ def main() -> int:
         strip.save(OUT_DIR / f"fashn_vton_{tag}_comparison.png")
         report["output"] = str(out_path.relative_to(REPO)).replace("\\", "/")
         report["output_size"] = list(out.size)
+        maps_dir = OUT_DIR / "parse_used"
+        maps_dir.mkdir(exist_ok=True)
+        for role, m in zip(("person", "garment"), pipe.hp_model.outputs):
+            Image.fromarray(m).save(maps_dir / f"{args.parser}_{role}.labels.png")
     (OUT_DIR / f"fashn_vton_{tag}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0 if report["status"] == "ok" else 2

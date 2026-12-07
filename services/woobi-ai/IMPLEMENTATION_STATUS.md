@@ -63,6 +63,11 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 4. ✅ FASHN VTON v1.5 benchmarked at 504×336 (2026-12-07). Nothing was downloaded: the 2.38 GB of weights were already on disk and their SHA-256 hashes verified. **Works: 37.8 s per try-on, 2.6 GB peak VRAM, 2.7 GB peak RAM.** Blocked for commercial use, because its human parser is NVIDIA-SegFormer non-commercial. See `MODEL_CATALOG.md` → Try-on.
 5. ⏳ Optional: re-run `benchmark.py` on the "Best performance" power plan to see whether the 2× CPU gap closes.
 6. ✅ Marqo-FashionSigLIP (2026-12-07): licence verified Apache-2.0, **815,105,031 B** downloaded (pinned safetensors only), new open_clip backend selected with `WOOBI_AI_CLIP_MODEL=Marqo/marqo-fashionSigLIP`. **GPU fp16 30.5 ms, 414 MB peak VRAM. Sleeve 5 of 5 (CLIP: 1 of 5).** 47 tests pass. Recommended as the default (decision pending). See `MODEL_CATALOG.md`.
+7. ✅ FASHN commercial-parser experiment (2026-12-07): the MediaPipe + pose stand-in for FASHN's non-commercial human parser lives in `virtual_tryon/mediapipe_human_parser.py`; `services/fashn-vton` is untouched.
+   - **Default segmentation-free mode: acceptable.** Output is practically indistinguishable from the FASHN-parser run (mean abs diff 2.2/255, PSNR 27.7 dB); garment-mask IoU 0.86.
+   - **Masked mode: not acceptable** (artefacts; FASHN's own parser also degrades there).
+   - Tested on one image pair only. The production blocker is that `fashn_vton` still imports the `fashn-human-parser` package for its label constants; dropping it needs a fork or shim (approval needed).
+   - 50 tests pass.
 
 ## Known limitations (found during testing)
 

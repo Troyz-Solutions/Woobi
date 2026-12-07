@@ -166,6 +166,53 @@ The pipeline calls the parser on every try-on to build the clothing-agnostic ima
 - **Limitations:** the output is low resolution and the logo text is soft.
 - **Not tested:** native 864×576 (about 3× the tokens; the weights would still fit, but the activations were not measured), and fewer sampling steps.
 
+### Experiment: commercial parser replacement (MediaPipe stand-in, 2026-12-07)
+
+**Verdict: acceptable in FASHN's default segmentation-free mode, on one test pair. Not acceptable in masked mode** (masked mode also degrades with FASHN's own parser).
+
+**Where FASHN uses the parser** (from reading `fashn_vton/pipeline.py`; nothing in `services/fashn-vton` was modified):
+
+- **Person image:** the parse map is used only when `segmentation_free=False`. In the default mode `create_clothing_agnostic_image` returns the person image untouched.
+- **Garment image:** the map keeps only the target labels (for `tops`: top, dress, scarf) when `garment_photo_type="model"`. With `"flat-lay"`, masking is disabled.
+- **So:** in the default mode with a flat-lay garment, **the parser's output is not used at all**, though the pipeline still calls it.
+
+**Adapter:** `src/woobi_ai/virtual_tryon/mediapipe_human_parser.py` (Apache-2.0 models only). It produces FASHN's 18-label map from MediaPipe selfie_multiclass and Pose Landmarker:
+
+- clothes → `top` above the hip line, `pants` below it, `feet` near the feet
+- body skin → arms, hands, legs, feet or torso, by the nearest skeleton segment
+- face → `face`, hair → `hair`, MediaPipe "others" → `jewelry` (an identity label FASHN preserves)
+
+**Scripts:** `scripts/make_fashn_parse_maps.py` (woobi-ai venv) → `scripts/fashn_vton_bench.py --parser precomputed` (FASHN venv, stand-in parser) → `scripts/fashn_parser_compare.py`.
+
+**Setup:** same inputs, 504×336, 30 steps and seed 42, so the only variable is the parse map.
+
+| Metric | Default (segmentation-free) | Masked (`--masked`) |
+|---|---|---|
+| IoU of the region FASHN uses: garment top/dress/scarf | **0.858** | 0.858 |
+| IoU of the region FASHN uses: person top/dress/scarf/arms/torso | (map not used) | **0.886** |
+| Person identity labels (face, hair, hat, …) IoU | (map not used) | 0.69 (no `hat` class; the hat becomes `jewelry`, which is preserved the same way) |
+| Output difference vs the FASHN-parser output | **mean abs diff 2.2 / 255, PSNR 27.7 dB** | 4.35 / 255, 22.8 dB |
+| Try-on time | 33.5 s, plus about 2 s of MediaPipe parsing on CPU (FASHN parser run: 37.4 s) | 33.5 s |
+| Peak VRAM / RAM | 2,182 MB / 2,680 MB (unchanged) | same |
+
+**Visual check** (`reports/tryon/parser_comparison.png`, maps in `reports/tryon/parser_maps_comparison.png`):
+
+- **Default mode:** the two outputs are practically indistinguishable. Garment, logo, pose, face, hat, tattoo, trousers and boots all match.
+- **Masked mode:** worse for both parsers. With FASHN's parser, a grey smear appears on the trousers. With MediaPipe, a spurious object appears at the hip/hand, plus a curved streak beside the left arm.
+
+**Stand-in weaknesses:**
+
+- no hat, dress, skirt, belt or scarf classes
+- boots are partly missed or labelled "others"
+- soft 256-px edges
+- the hip-line split misplaces garment hems slightly
+
+**Caveats before production:**
+
+- Only **one** person/garment pair was tested. Validate on a set covering poses, dresses and bottoms (where the missing `dress`/`skirt` classes matter), and on flat-lays.
+- `fashn_vton` still **imports the `fashn-human-parser` package** for its label constants. That package's LICENSE also points to the NVIDIA terms. A commercial build therefore needs those constants supplied without the package, through a fork/patch of `services/fashn-vton` or a shim package. **Not done; it needs your approval** because it changes an existing Woobi folder.
+- Try-on still takes about 34 s per image on the RTX 3050. Use it as a background job only.
+
 ## Optimisation rules applied in code
 
 - Images are downscaled to ≤ 1024 px (`WOOBI_AI_MAX_SIDE`). GrabCut works at ≤ 512 px. MediaPipe models run at their native 256 px.

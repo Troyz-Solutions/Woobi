@@ -1,8 +1,20 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+// Release signing values live in android-app/key.properties (gitignored, never committed):
+//   storeFile=upload-keystore.jks / storePassword=... / keyAlias=upload / keyPassword=...
+// Without that file, release builds are left unsigned; debug builds are unaffected.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+val hasReleaseKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !keyProperties.getProperty(it).isNullOrBlank() }
 
 android {
     namespace = "com.example.aurawardrobe"
@@ -17,16 +29,6 @@ android {
             debugSymbolLevel = "FULL"
         }
     }
-
-    // Release signing values live in android-app/key.properties (gitignored, never committed):
-    //   storeFile=upload-keystore.jks / storePassword=... / keyAlias=upload / keyPassword=...
-    // Without that file, release builds are left unsigned; debug builds are unaffected.
-    val keyProperties = java.util.Properties().apply {
-        val file = rootProject.file("key.properties")
-        if (file.isFile) file.inputStream().use { load(it) }
-    }
-    val hasReleaseKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
-        .all { !keyProperties.getProperty(it).isNullOrBlank() }
 
     signingConfigs {
         if (hasReleaseKey) {

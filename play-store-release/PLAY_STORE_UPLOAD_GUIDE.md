@@ -38,13 +38,13 @@ This folder contains all required production-ready binaries, keys, and metadata 
 - **Upload certificate:** export with `keytool -exportcert -rfc -alias upload -keystore upload-keystore.jks -file upload_certificate.pem`
 - **SHA-1 Fingerprint:**
   ```
-  AF:EE:6E:2D:0D:05:00:F2:96:55:5D:A8:1D:19:05:0B:C2:24:54:9F
+  FB:D7:85:42:A7:6E:CC:0A:D8:1E:35:8D:2A:8B:15:08:47:64:27:56
   ```
 - **SHA-256 Fingerprint:**
   ```
-  BC:19:3A:89:E6:EB:54:CC:E7:82:60:3C:E0:55:E8:48:3B:5D:DD:AD:6A:59:9B:B6:FC:50:C0:D5:44:EF:0E:39
+  F4:39:9E:2E:F2:C0:47:43:C9:F5:F8:7E:8E:E3:06:20:63:D0:A9:94:07:05:23:99:5E:11:AB:2C:77:03:2D:06
   ```
-- **Key rotated on 2026-12-07.** The previous upload key (alias `woobi-upload`, SHA-1 `A1:8B:96:BE:…:AD:2B`) had its password committed to git and its keystore file is lost. If Play Console still expects that key, request an upload-key reset there with the new `upload_certificate.pem`.
+- **Key rotated on 2026-12-07** (replaced again the same day because its password was shown in a chat; this key's password has never been displayed). The previous upload key (alias `woobi-upload`, SHA-1 `A1:8B:96:BE:…:AD:2B`) had its password committed to git and its keystore file is lost. If Play Console still expects that key, request an upload-key reset there with the new `upload_certificate.pem`.
 - **SHA-256 Fingerprint:**
   ```
   A7:A3:FA:D1:D2:01:D3:A3:0C:C9:AB:D1:91:91:E1:66:E7:E7:08:14:70:32:3E:28:10:21:51:E6:AA:A8:9F:9C

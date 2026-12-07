@@ -3,6 +3,7 @@
 
       powershell -ExecutionPolicy Bypass -File services\woobi-ai\scripts\windows\setup.ps1
       # options: -CpuOnly  -SkipTorch  -SkipTests  -WoobiHome D:\Woobi-AI
+      #          -Python <path\to\python.exe>   (a 3.11 interpreter, e.g. uv-managed, when there is no 'py' launcher)
 
   What it does (all reversible: delete C:\Woobi-AI to undo):
     1. Checks Python 3.11 (via the py launcher) and free disk space. Installs NO system software.
@@ -19,6 +20,7 @@ param(
     [switch]$CpuOnly,
     [switch]$SkipTorch,
     [switch]$SkipTests,
+    [string]$Python = "",
     [int]$MinFreeGB = 25
 )
 
@@ -42,9 +44,16 @@ try {
 
     Step "Python 3.11"
     $py = $null
-    try { $py = (& py -3.11 -c "import sys;print(sys.executable)").Trim() } catch {}
+    if ($Python) {
+        if (-not (Test-Path $Python)) { throw "-Python path not found: $Python" }
+        $ver = (& $Python -c "import sys;print('%d.%d' % sys.version_info[:2])").Trim()
+        if ($ver -ne "3.11") { throw "-Python must be Python 3.11 (got $ver): $Python" }
+        $py = (Resolve-Path $Python).Path
+    } else {
+        try { $py = (& py -3.11 -c "import sys;print(sys.executable)").Trim() } catch {}
+    }
     if (-not $py) {
-        throw "Python 3.11 not found via the 'py' launcher. Install it from https://www.python.org/downloads/windows/ (tick 'py launcher'), then re-run. Nothing was changed."
+        throw "Python 3.11 not found via the 'py' launcher. Install it from https://www.python.org/downloads/windows/ (tick 'py launcher'), or pass -Python <path to a 3.11 python.exe>, then re-run. Nothing was changed."
     }
     Write-Host "Using $py"
 

@@ -1,0 +1,109 @@
+{
+  "os": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+  "python": "3.11.18",
+  "logical_cpus": 12,
+  "physical_cpus": 6,
+  "memory": {
+    "ram_total_mb": 15636,
+    "ram_available_mb": 3206,
+    "process_rss_mb": 506,
+    "vram_total_mb": 4095,
+    "vram_free_mb": 3299,
+    "torch_allocated_mb": 0,
+    "torch_peak_mb": 0,
+    "disk_free_gb": 248.7
+  },
+  "nvidia_smi": {
+    "driver_cuda_version": "13.1",
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "driver_version": "591.91",
+        "memory.total": "4096",
+        "memory.used": "69",
+        "memory.free": "3894",
+        "temperature.gpu": "46",
+        "utilization.gpu": "0",
+        "power.draw": "14.05"
+      }
+    ]
+  },
+  "torch": {
+    "version": "2.14.1+cu130",
+    "built_with_cuda": "13.0",
+    "cuda_available": true,
+    "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "dedicated_vram_mb": 4095,
+    "compute_capability": "8.6",
+    "bf16_supported": true,
+    "cudnn": 92400
+  },
+  "woobi_ai_home": "C:\\Woobi-AI",
+  "device_preference": "auto",
+  "cpu_temperatures": null,
+  "tools": {
+    "python_executable": "C:\\Woobi-AI\\.venv\\Scripts\\python.exe",
+    "pip": "pip 26.3 from C:\\Woobi-AI\\.venv\\Lib\\site-packages\\pip (python 3.11)",
+    "git": "git version 2.56.1.windows.2",
+    "node": "v26.14.0",
+    "npm": "11.21.3",
+    "nvcc (CUDA toolkit)": null,
+    "nvidia-smi": "Mon Dec  7 00:26:14 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 591.91                 Driver Version: 591.91         CUDA Version: 13.1     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 3050 ...  WDDM  |   00000000:01:00.0 Off |                  N/A |\n| N/A   47C    P0             13W /   75W |      69MiB /   4096MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|    0   N/A  N/A           26816      C   ...indows-x86_64-none\\python.exe      N/A      |\n+-----------------------------------------------------------------------------------------+",
+    "py launcher (Windows)": null
+  },
+  "windows": {
+    "disks": {
+      "Name": "C",
+      "UsedGB": 198.4,
+      "FreeGB": 248.7
+    },
+    "cpu": {
+      "Name": "AMD Ryzen 7 7445HS w/ Radeon 740M Graphics     ",
+      "NumberOfCores": 6,
+      "NumberOfLogicalProcessors": 12,
+      "MaxClockSpeed": 3201
+    },
+    "gpus": [
+      {
+        "Name": "AMD Radeon 740M Graphics",
+        "DriverVersion": "32.0.31033.3",
+        "AdapterRAM": 536870912
+      },
+      {
+        "Name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "DriverVersion": "32.0.15.9191",
+        "AdapterRAM": 4293918720
+      }
+    ],
+    "os": {
+      "Caption": "Microsoft Windows 11 Home Single Language",
+      "Version": "10.0.26300",
+      "BuildNumber": "26300",
+      "OSArchitecture": "64-bit"
+    },
+    "ram": {
+      "Capacity": 17179869184,
+      "Speed": 5600,
+      "SMBIOSMemoryType": 34
+    }
+  },
+  "python_packages": {
+    "torch": "2.14.1+cu130",
+    "torchvision": null,
+    "transformers": "5.26.0",
+    "mediapipe": "1.3.0",
+    "cv2": "5.1.0",
+    "numpy": "2.4.6",
+    "onnxruntime": null,
+    "fastapi": "0.165.2"
+  },
+  "assessment": {
+    "dedicated_vram_mb": 4095,
+    "note": "Only dedicated VRAM is counted. Windows 'shared GPU memory' is system RAM and is excluded.",
+    "tier": "<=4 GB: small models, fp16, batch 1, <=768 px",
+    "ram_ok": true,
+    "disk_ok": true
+  }
+}

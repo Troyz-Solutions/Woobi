@@ -1,0 +1,105 @@
+{
+  "generated": "2026-12-07 00:27:21",
+  "system": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+    "python": "3.11.18",
+    "logical_cpus": 12,
+    "physical_cpus": 6,
+    "memory": {
+      "ram_total_mb": 15636,
+      "ram_available_mb": 3114,
+      "process_rss_mb": 586,
+      "vram_total_mb": 4095,
+      "vram_free_mb": 3299,
+      "torch_allocated_mb": 0,
+      "torch_peak_mb": 0,
+      "disk_free_gb": 245.6
+    },
+    "nvidia_smi": {
+      "driver_cuda_version": "13.1",
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "driver_version": "591.91",
+          "memory.total": "4096",
+          "memory.used": "69",
+          "memory.free": "3894",
+          "temperature.gpu": "46",
+          "utilization.gpu": "0",
+          "power.draw": "14.25"
+        }
+      ]
+    },
+    "torch": {
+      "version": "2.14.1+cu130",
+      "built_with_cuda": "13.0",
+      "cuda_available": true,
+      "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "dedicated_vram_mb": 4095,
+      "compute_capability": "8.6",
+      "bf16_supported": true,
+      "cudnn": 92400
+    },
+    "woobi_ai_home": "C:\\Woobi-AI",
+    "device_preference": "auto",
+    "cpu_temperatures": null
+  },
+  "results": [
+    {
+      "name": "classify (mediapipe, no attributes)",
+      "cold_ms": 1035.7,
+      "warm_p50_ms": 27.0,
+      "warm_max_ms": 27.3,
+      "rss_increase_mb": 102.5,
+      "process_rss_mb": 153,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "classify (mediapipe + colour/pattern)",
+      "cold_ms": 1038.8,
+      "warm_p50_ms": 970.1,
+      "warm_max_ms": 979.6,
+      "rss_increase_mb": 103.8,
+      "process_rss_mb": 257,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "segment product (GrabCut 512px)",
+      "cold_ms": 759.4,
+      "warm_p50_ms": 764.6,
+      "warm_max_ms": 767.5,
+      "rss_increase_mb": -0.7,
+      "process_rss_mb": 256,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "segment person (MediaPipe multiclass)",
+      "cold_ms": 260.3,
+      "warm_p50_ms": 258.7,
+      "warm_max_ms": 261.7,
+      "rss_increase_mb": 1.8,
+      "process_rss_mb": 258,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "pose estimate (MediaPipe lite)",
+      "cold_ms": 204.3,
+      "warm_p50_ms": 68.1,
+      "warm_max_ms": 74.5,
+      "rss_increase_mb": 65.1,
+      "process_rss_mb": 323,
+      "vram_peak_mb": null
+    },
+    {
+      "name": "analyze outfit (pose + seg + colour)",
+      "cold_ms": 325.7,
+      "warm_p50_ms": 329.1,
+      "warm_max_ms": 343.1,
+      "rss_increase_mb": 3.0,
+      "process_rss_mb": 326,
+      "vram_peak_mb": null
+    }
+  ]
+}

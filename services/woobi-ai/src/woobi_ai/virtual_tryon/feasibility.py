@@ -18,7 +18,8 @@ CANDIDATES: list[dict[str, Any]] = [
         "name": "FASHN VTON v1.5",
         "source": "github.com/fashn-AI/fashn-vton-1.5 (already vendored in services/fashn-vton)",
         "licence": "Apache-2.0 per vendored README (weights card not re-verified)",
-        "commercial_use": "likely allowed — verify model card + fashn-human-parser licence",
+        "commercial_use": "Apache-2.0 model; Woobi sidecar uses the Apache-2.0 MediaPipe parser "
+                          "(/api/ai/tryon/parse) instead of fashn-human-parser (non-commercial). Legal review pending",
         "weights_size": "~2 GB (README) + ~244 MB human parser",
         "precision": "bf16 on Ampere (RTX 3050 is Ampere, sm_86)",
         "fits_4gb_vram": "uncertain — weights alone ~2 GB in bf16; activations at 768 px likely exceed 4 GB. "

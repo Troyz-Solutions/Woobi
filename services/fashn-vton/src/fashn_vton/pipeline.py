@@ -8,11 +8,11 @@ from typing import List, Literal, Optional
 import cv2
 import numpy as np
 import torch
-from fashn_human_parser import CATEGORY_TO_BODY_COVERAGE, FashnHumanParser
 from PIL import Image
 from tqdm.auto import tqdm
 
 from .dwpose import DWposeDetector, draw_pose
+from .labels import CATEGORY_TO_BODY_COVERAGE  # Woobi: was fashn_human_parser (non-commercial package)
 from .preprocessing import (
     BODY_COVERAGE_TO_FASHN_LABELS,
     FASHN_LABELS_TO_IDS,
@@ -48,6 +48,9 @@ class TryOnPipeline:
         weights_dir: Directory containing model weights (model.safetensors, dwpose/)
         device: Device to run on ('cuda', 'cpu', or None for auto-detect)
         logger: Optional logger instance
+        human_parser: Object with ``predict(rgb_uint8_array) -> HxW label map`` using the ids in
+            ``fashn_vton.labels``. Woobi change: if None, FASHN's own parser is imported lazily; it is
+            non-commercial (NVIDIA SegFormer licence), so production code must pass a parser.
 
     Example:
         pipeline = TryOnPipeline(weights_dir="./weights")
@@ -61,7 +64,9 @@ class TryOnPipeline:
         weights_dir: str,
         device: Optional[str] = None,
         logger: Optional[logging.Logger] = None,
+        human_parser=None,
     ):
+        self._human_parser = human_parser
         self.weights_dir = os.path.abspath(weights_dir)
         self.logger = logger or setup_logger("TryOnPipeline", level=logging.INFO)
 
@@ -134,8 +139,20 @@ class TryOnPipeline:
         self.logger.info("DWPose loaded")
 
     def _setup_hp_model(self):
-        """Load human parsing model."""
-        self.logger.info("Loading FashnHumanParser")
+        """Load human parsing model (injected parser, else FASHN's non-commercial parser, imported lazily)."""
+        if self._human_parser is not None:
+            self.hp_model = self._human_parser
+            self.logger.info(f"Using injected human parser: {type(self._human_parser).__name__}")
+            return
+        try:
+            from fashn_human_parser import FashnHumanParser  # research/evaluation only (NVIDIA SegFormer licence)
+        except ImportError as exc:
+            raise ImportError(
+                "No human_parser was given and fashn-human-parser is not installed. Pass a parser "
+                "(e.g. fashn_vton.remote_parser.WoobiAiHumanParser) or, for research only, "
+                "pip install 'fashn-vton[research]'."
+            ) from exc
+        self.logger.info("Loading FashnHumanParser (non-commercial licence)")
 
         hp_device = "cuda" if self.device.type == "cuda" else "cpu"
         self.hp_model = FashnHumanParser(device=hp_device)

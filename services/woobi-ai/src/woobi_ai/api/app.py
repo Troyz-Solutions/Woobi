@@ -165,6 +165,25 @@ async def pose_estimate(
     return ok({**out, "perf": perf})
 
 
+@app.post("/api/ai/tryon/parse")
+async def tryon_parse(file: UploadFile = File(...)):
+    """FASHN-format 18-label human-parsing map from Apache-2.0 MediaPipe models.
+
+    Used by services/fashn-vton (fashn_vton.remote_parser) instead of FASHN's non-commercial parser.
+    The PNG holds one uint8 label id per pixel (ids as in fashn_vton.labels), at the processed image size
+    (longest side <= WOOBI_AI_MAX_SIDE); callers resize it to their image with nearest-neighbour.
+    """
+    from ..shared.image_io import encode_png_b64, load_rgb
+    from ..virtual_tryon.mediapipe_human_parser import FASHN_LABELS, parse
+
+    data = await _read_upload(file)
+    result, perf = await _run(lambda d: parse(load_rgb(d)), data)
+    labels = result["labels"]
+    return ok({"labels_png_b64": encode_png_b64(labels), "width": int(labels.shape[1]), "height": int(labels.shape[0]),
+               "label_names": FASHN_LABELS, "person_found": result["person_found"],
+               "mean_core_visibility": result["mean_core_visibility"], "perf": perf})
+
+
 @app.get("/api/ai/tryon/feasibility")
 def tryon_feasibility():
     from ..virtual_tryon.feasibility import feasibility

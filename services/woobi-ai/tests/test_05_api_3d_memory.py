@@ -54,6 +54,24 @@ def test_api_pose_with_mannequin(person_photo):
     assert d["person_found"] and "mannequin" in d and "visualization_png_b64" not in d
 
 
+@pytest.mark.usefixtures("models_present")
+def test_api_tryon_parse_returns_fashn_label_map(person_photo):
+    """Endpoint used by services/fashn-vton (fashn_vton.remote_parser) instead of FASHN's non-commercial parser."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    r = _post("/api/ai/tryon/parse", person_photo)
+    d = r.json()["data"]
+    assert r.status_code == 200 and d["person_found"]
+    labels = np.asarray(Image.open(io.BytesIO(base64.b64decode(d["labels_png_b64"]))))
+    assert labels.ndim == 2 and labels.dtype == np.uint8 and labels.shape == (d["height"], d["width"])
+    assert labels.max() < len(d["label_names"]) == 18 and d["label_names"][3] == "top"
+    present = {d["label_names"][i] for i in np.unique(labels)}
+    assert {"background", "face", "arms"} <= present
+
+
 def test_api_invalid_image_is_400(tmp_path):
     bad = tmp_path / "bad.png"
     bad.write_bytes(b"hello")

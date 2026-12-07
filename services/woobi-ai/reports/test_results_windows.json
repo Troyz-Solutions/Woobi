@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-07 12:02:10",
+  "generated": "2026-12-07 12:12:24",
   "summary": {
-    "passed": 59,
+    "passed": 60,
     "failed": 0,
     "skipped": 0
   },
@@ -14,8 +14,8 @@
     "physical_cpus": 6,
     "memory": {
       "ram_total_mb": 15636,
-      "ram_available_mb": 3464,
-      "process_rss_mb": 1813,
+      "ram_available_mb": 3489,
+      "process_rss_mb": 1922,
       "vram_total_mb": 4095,
       "vram_free_mb": 3253,
       "torch_allocated_mb": 8,
@@ -31,9 +31,9 @@
           "memory.total": "4096",
           "memory.used": "115",
           "memory.free": "3848",
-          "temperature.gpu": "41",
+          "temperature.gpu": "46",
           "utilization.gpu": "0",
-          "power.draw": "4.30"
+          "power.draw": "4.48"
         }
       ]
     },
@@ -60,12 +60,12 @@
     {
       "test": "tests/test_01_environment.py::test_core_packages_import",
       "outcome": "passed",
-      "duration_s": 1.144
+      "duration_s": 1.204
     },
     {
       "test": "tests/test_01_environment.py::test_opencv_image_processing",
       "outcome": "passed",
-      "duration_s": 0.007
+      "duration_s": 0.006
     },
     {
       "test": "tests/test_01_environment.py::test_image_loader_rejects_garbage",
@@ -75,22 +75,22 @@
     {
       "test": "tests/test_01_environment.py::test_image_loader_downscales",
       "outcome": "passed",
-      "duration_s": 0.02
+      "duration_s": 0.023
     },
     {
       "test": "tests/test_02_torch_gpu.py::test_torch_cpu_matmul",
       "outcome": "passed",
-      "duration_s": 0.009
+      "duration_s": 0.005
     },
     {
       "test": "tests/test_02_torch_gpu.py::test_cuda_device_is_nvidia_and_dedicated_vram_reported",
       "outcome": "passed",
-      "duration_s": 0.004
+      "duration_s": 0.003
     },
     {
       "test": "tests/test_02_torch_gpu.py::test_gpu_matmul_fp32_and_fp16",
       "outcome": "passed",
-      "duration_s": 1.482
+      "duration_s": 1.351
     },
     {
       "test": "tests/test_02_torch_gpu.py::test_select_device_honours_cpu_override",
@@ -100,7 +100,7 @@
     {
       "test": "tests/test_02_torch_gpu.py::test_select_device_falls_back_when_vram_low",
       "outcome": "passed",
-      "duration_s": 0.001
+      "duration_s": 0.002
     },
     {
       "test": "tests/test_02_torch_gpu.py::test_forcing_cuda_without_gpu_raises",
@@ -110,62 +110,62 @@
     {
       "test": "tests/test_03_models_and_prototypes.py::test_model_checksum[pose_lite]",
       "outcome": "passed",
-      "duration_s": 0.01
+      "duration_s": 0.009
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_model_checksum[classifier_effnet_lite0]",
       "outcome": "passed",
-      "duration_s": 0.026
+      "duration_s": 0.025
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_model_checksum[segmenter_multiclass]",
       "outcome": "passed",
-      "duration_s": 0.024
+      "duration_s": 0.023
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_models_load_and_unload",
       "outcome": "passed",
-      "duration_s": 0.571
+      "duration_s": 0.805
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_classify_tshirt_flatlay",
       "outcome": "passed",
-      "duration_s": 1.222
+      "duration_s": 1.238
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_attributes[synthetic_tshirt_navy_striped.png-striped-navy]",
       "outcome": "passed",
-      "duration_s": 1.003
+      "duration_s": 0.994
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_attributes[synthetic_tshirt_green_checked.png-checked-None]",
       "outcome": "passed",
-      "duration_s": 0.975
+      "duration_s": 0.951
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_attributes[synthetic_trousers_beige.png-solid-beige]",
       "outcome": "passed",
-      "duration_s": 0.954
+      "duration_s": 0.959
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_classify_person_photo",
       "outcome": "passed",
-      "duration_s": 0.279
+      "duration_s": 0.284
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_classifier_rejects_unknown_backend",
       "outcome": "passed",
-      "duration_s": 0.01
+      "duration_s": 0.011
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_segment_product_mask_matches_drawn_shape",
       "outcome": "passed",
-      "duration_s": 0.768
+      "duration_s": 0.786
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_segment_person_with_pose_split",
       "outcome": "passed",
-      "duration_s": 0.423
+      "duration_s": 0.418
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_segment_rejects_bad_mode",
@@ -175,37 +175,37 @@
     {
       "test": "tests/test_03_models_and_prototypes.py::test_pose_keypoints",
       "outcome": "passed",
-      "duration_s": 0.071
+      "duration_s": 0.074
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_pose_no_person",
       "outcome": "passed",
-      "duration_s": 0.019
+      "duration_s": 0.018
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_outfit_geometry",
       "outcome": "passed",
-      "duration_s": 0.349
+      "duration_s": 0.358
     },
     {
       "test": "tests/test_03_models_and_prototypes.py::test_pose_to_mannequin",
       "outcome": "passed",
-      "duration_s": 0.057
+      "duration_s": 0.048
     },
     {
       "test": "tests/test_04_clip_backend.py::test_clip_backend_cpu_path",
       "outcome": "passed",
-      "duration_s": 5.046
+      "duration_s": 3.847
     },
     {
       "test": "tests/test_04_clip_backend.py::test_clip_backend_gpu_fp16",
       "outcome": "passed",
-      "duration_s": 1.719
+      "duration_s": 1.585
     },
     {
       "test": "tests/test_04_clip_backend.py::test_openclip_missing_files_is_clean_error",
       "outcome": "passed",
-      "duration_s": 0.005
+      "duration_s": 0.002
     },
     {
       "test": "tests/test_04_clip_backend.py::test_resolve_clip_model[auto-True-True-Marqo/marqo-fashionSigLIP]",
@@ -215,7 +215,7 @@
     {
       "test": "tests/test_04_clip_backend.py::test_resolve_clip_model[auto-True-False-openai/clip-vit-base-patch32]",
       "outcome": "passed",
-      "duration_s": 0.001
+      "duration_s": 0.0
     },
     {
       "test": "tests/test_04_clip_backend.py::test_resolve_clip_model[auto-False-True-openai/clip-vit-base-patch32]",
@@ -245,7 +245,7 @@
     {
       "test": "tests/test_04_clip_backend.py::test_neckline_hidden_at_or_below_threshold",
       "outcome": "passed",
-      "duration_s": 0.001
+      "duration_s": 0.0
     },
     {
       "test": "tests/test_04_clip_backend.py::test_neckline_shown_above_threshold",
@@ -260,7 +260,7 @@
     {
       "test": "tests/test_04_clip_backend.py::test_fashion_siglip_real_weights_gpu",
       "outcome": "passed",
-      "duration_s": 6.811
+      "duration_s": 5.93
     },
     {
       "test": "tests/test_04_clip_backend.py::test_clip_missing_weights_is_clean_error",
@@ -270,67 +270,72 @@
     {
       "test": "tests/test_05_api_3d_memory.py::test_health",
       "outcome": "passed",
-      "duration_s": 0.011
+      "duration_s": 0.012
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_system_report_has_no_shared_memory_as_vram",
       "outcome": "passed",
-      "duration_s": 0.222
+      "duration_s": 0.233
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_classify",
       "outcome": "passed",
-      "duration_s": 0.988
+      "duration_s": 1.068
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_segment_returns_png",
       "outcome": "passed",
-      "duration_s": 0.838
+      "duration_s": 0.782
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_pose_with_mannequin",
       "outcome": "passed",
-      "duration_s": 0.059
+      "duration_s": 0.056
+    },
+    {
+      "test": "tests/test_05_api_3d_memory.py::test_api_tryon_parse_returns_fashn_label_map",
+      "outcome": "passed",
+      "duration_s": 0.313
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_invalid_image_is_400",
       "outcome": "passed",
-      "duration_s": 0.01
+      "duration_s": 0.009
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_upload_too_large",
       "outcome": "passed",
-      "duration_s": 0.018
+      "duration_s": 0.027
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_tryon_is_honest_501",
       "outcome": "passed",
-      "duration_s": 0.078
+      "duration_s": 0.067
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_3d_inspect_repo_mannequin",
       "outcome": "passed",
-      "duration_s": 0.014
+      "duration_s": 0.011
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_api_3d_inspect_blocks_path_traversal",
       "outcome": "passed",
-      "duration_s": 0.009
+      "duration_s": 0.007
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_glb_avatar_garment_roles",
       "outcome": "passed",
-      "duration_s": 0.002
+      "duration_s": 0.001
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_memory_budget",
       "outcome": "passed",
-      "duration_s": 3.5
+      "duration_s": 4.062
     },
     {
       "test": "tests/test_05_api_3d_memory.py::test_unload_endpoint",
       "outcome": "passed",
-      "duration_s": 0.215
+      "duration_s": 0.401
     },
     {
       "test": "tests/test_06_mediapipe_human_parser.py::test_label_ids_match_fashn_numbering",
@@ -340,12 +345,12 @@
     {
       "test": "tests/test_06_mediapipe_human_parser.py::test_mapping_splits_clothes_and_skin_with_pose",
       "outcome": "passed",
-      "duration_s": 0.016
+      "duration_s": 0.004
     },
     {
       "test": "tests/test_06_mediapipe_human_parser.py::test_mapping_without_pose_falls_back_to_top_and_torso",
       "outcome": "passed",
-      "duration_s": 0.002
+      "duration_s": 0.001
     }
   ]
 }

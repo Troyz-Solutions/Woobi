@@ -2,7 +2,9 @@ LICENSE
 README.md
 pyproject.toml
 src/fashn_vton/__init__.py
+src/fashn_vton/labels.py
 src/fashn_vton/pipeline.py
+src/fashn_vton/remote_parser.py
 src/fashn_vton/tryon_mmdit.py
 src/fashn_vton.egg-info/PKG-INFO
 src/fashn_vton.egg-info/SOURCES.txt

@@ -20,6 +20,28 @@ This repo contains minimal inference code to run virtual try-on with the FASHN V
 
 ---
 
+## Woobi changes (2026-12-07): no non-commercial human parser by default
+
+Upstream FASHN VTON depends on `fashn-human-parser`. That package and its weights are under the **NVIDIA Source Code License for SegFormer**, which permits **research or evaluation use only (non-commercial)**. The try-on model and DWPose are Apache-2.0. Woobi made the smallest change that keeps the parser out of the commercial path:
+
+| File | Change |
+|---|---|
+| `src/fashn_vton/labels.py` (new, Apache-2.0) | The 18 label names/ids and the category → body-coverage tables, identical to fashn-human-parser 0.1.1. These are plain constants, no model code. |
+| `src/fashn_vton/preprocessing/agnostic.py`, `src/fashn_vton/pipeline.py` | Import those constants from `.labels` instead of `fashn_human_parser`. |
+| `src/fashn_vton/pipeline.py` | New optional `TryOnPipeline(..., human_parser=...)`: any object with `predict(rgb) -> HxW label map`. If none is given, `FashnHumanParser` is imported **lazily**, so only research setups that install it ever load it. |
+| `src/fashn_vton/remote_parser.py` (new, Apache-2.0) | `WoobiAiHumanParser`: gets the label map from the local Woobi AI service (`POST http://127.0.0.1:8765/api/ai/tryon/parse`), built from Apache-2.0 MediaPipe models. Standard library + numpy + Pillow only. |
+| `server.py` | Uses `WoobiAiHumanParser` by default (`FASHN_VTON_HUMAN_PARSER=woobi-ai`). `/health` reports the parser and whether Woobi AI is reachable; a try-on returns **503** if it is not. `FASHN_VTON_HUMAN_PARSER=fashn` restores the upstream parser (research only). |
+| `pyproject.toml` | `fashn-human-parser` moved from the dependencies to an optional `research` extra. |
+| `scripts/download_weights.py` | Skips the parser weights when the package is not installed. |
+
+**Running the sidecar:** start Woobi AI first (`services/woobi-ai/scripts/windows/run_api.ps1`), or set `WOOBI_AI_URL`. Then run `python server.py`.
+
+**Research only:** to use FASHN's own parser, run `pip install -e ".[research]"` and set `FASHN_VTON_HUMAN_PARSER=fashn`. This is subject to the NVIDIA licence, so it is not for production.
+
+**Quality:** this was measured on one person/garment pair at 504×336 (`services/woobi-ai/MODEL_CATALOG.md`). In the default `segmentation_free=True` mode, the output matches the upstream parser closely (MAE 2.4/255). With a flat-lay garment, the parse map is not used at all. Masked mode (`segmentation_free=False`) shows artefacts with the MediaPipe map.
+
+---
+
 ## Local Installation
 
 We recommend using a virtual environment:
@@ -51,7 +73,7 @@ This downloads:
 - `model.safetensors` — TryOnModel weights from [HuggingFace](https://huggingface.co/fashn-ai/fashn-vton-1.5)
 - `dwpose/` — DWPose ONNX models for pose detection
 
-**Note:** The human parser weights (~244 MB) are automatically downloaded on first use to the HuggingFace cache folder. Set `HF_HOME` to customize the location.
+**Note (Woobi):** the upstream human parser (~244 MB, non-commercial) is no longer installed by default. See "Woobi changes" above. With the `research` extra installed, its weights download on first use to the HuggingFace cache folder (set `HF_HOME` to change the location).
 
 ---
 
@@ -134,5 +156,6 @@ Apache-2.0. See [LICENSE](LICENSE) for details.
 **Third-party components:**
 - [DWPose](https://github.com/IDEA-Research/DWPose) (Apache-2.0)
 - [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) (Apache-2.0)
-- [fashn-human-parser](https://github.com/fashn-AI/fashn-human-parser) ([License](https://github.com/fashn-AI/fashn-human-parser?tab=readme-ov-file#license))
+- [fashn-human-parser](https://github.com/fashn-AI/fashn-human-parser) ([License](https://github.com/fashn-AI/fashn-human-parser?tab=readme-ov-file#license): NVIDIA SegFormer, non-commercial). **Optional `research` extra only since the Woobi change; not installed or imported by default.**
+- Woobi AI human parser (default, via `remote_parser.py`): MediaPipe selfie_multiclass + pose landmarker (Apache-2.0)
 

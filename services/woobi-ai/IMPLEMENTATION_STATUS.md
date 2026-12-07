@@ -70,8 +70,16 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 7. ✅ FASHN commercial-parser experiment (2026-12-07): the MediaPipe + pose stand-in for FASHN's non-commercial human parser lives in `virtual_tryon/mediapipe_human_parser.py`; `services/fashn-vton` is untouched.
    - **Default segmentation-free mode: acceptable.** Output is practically indistinguishable from the FASHN-parser run (mean abs diff 2.2/255, PSNR 27.7 dB); garment-mask IoU 0.86.
    - **Masked mode: not acceptable** (artefacts; FASHN's own parser also degrades there).
-   - Tested on one image pair only. The production blocker is that `fashn_vton` still imports the `fashn-human-parser` package for its label constants; dropping it needs a fork or shim (approval needed).
+   - Tested on one image pair only.
    - 50 tests pass.
+8. ✅ FASHN without `fashn-human-parser` (2026-12-07, approved change to `services/fashn-vton`):
+   - **Labels:** new Apache-2.0 `fashn_vton/labels.py`; `pipeline.py` and `agnostic.py` import from it.
+   - **Pluggable parser:** `TryOnPipeline(human_parser=...)`; the FASHN parser is only a lazy, research-only fallback.
+   - **Sidecar:** `server.py` uses `WoobiAiHumanParser` → new `POST /api/ai/tryon/parse`. It returns 503 if Woobi AI is down, and `/health` shows the parser.
+   - **Package removed:** `pyproject.toml` moves the package to a `research` extra, and it is uninstalled from the repo venv. A check confirmed it's not importable and never lands in `sys.modules` on the server path.
+   - **End-to-end try-on through HTTP:** 36.8 s, 2.6 GB VRAM, matches the earlier MediaPipe run (MAE 1.46/255).
+   - 60 tests pass.
+   - **The FASHN sidecar now needs the Woobi AI API running** (`run_api.ps1`).
 
 ## Known limitations (found during testing)
 
@@ -85,7 +93,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 ## Not done (by design or by approval rule)
 
 - No changes to existing Woobi app files. The service lives entirely in `services/woobi-ai/`.
-- The try-on endpoint still returns 501. FASHN VTON was benchmarked standalone (`scripts/fashn_vton_bench.py`) but is not wired into the API, both because of the parser licence and because it takes about 38 s per call.
+- The woobi-ai try-on endpoint still returns 501. Try-on is served by the separate FASHN sidecar (`services/fashn-vton/server.py`), which now uses this service's `/api/ai/tryon/parse` instead of the non-commercial parser. It takes about 37 s per call on the RTX 3050, so it needs to run as a background job.
 - No large datasets, no training jobs, no paid or cloud resources.
 
 ## Fixes made on 2026-12-07

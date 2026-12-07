@@ -26,6 +26,9 @@ if str(SRC_DIR) not in sys.path:
 
 WEIGHTS_DIR = Path(os.environ.get("FASHN_VTON_WEIGHTS_DIR", str(BASE_DIR / "weights"))).resolve()
 DEVICE = os.environ.get("FASHN_VTON_DEVICE") or None
+# Human parser: "woobi-ai" (default, Apache-2.0 MediaPipe stand-in served by services/woobi-ai) or
+# "fashn" (FASHN's own parser: NVIDIA SegFormer licence, research/evaluation only, needs [research] extra).
+HUMAN_PARSER = os.environ.get("FASHN_VTON_HUMAN_PARSER", "woobi-ai").strip().lower()
 
 app = FastAPI(title="Woobi FASHN VTON v1.5 Inference Service", version="1.5.0")
 app.add_middleware(
@@ -71,8 +74,16 @@ def _get_pipeline():
             )
         from fashn_vton import TryOnPipeline
 
-        _pipeline = TryOnPipeline(weights_dir=str(WEIGHTS_DIR), device=DEVICE)
+        _pipeline = TryOnPipeline(weights_dir=str(WEIGHTS_DIR), device=DEVICE, human_parser=_make_human_parser())
         return _pipeline
+
+
+def _make_human_parser():
+    if HUMAN_PARSER == "fashn":
+        return None  # pipeline lazily loads FashnHumanParser (non-commercial; research only)
+    from fashn_vton.remote_parser import WoobiAiHumanParser
+
+    return WoobiAiHumanParser()
 
 
 def _decode_image(source: str) -> Image.Image:
@@ -116,6 +127,14 @@ class TryOnRequest(BaseModel):
     segmentation_free: bool = True
 
 
+def _human_parser_status() -> dict:
+    if HUMAN_PARSER == "fashn":
+        return {"licence": "NVIDIA SegFormer (non-commercial, research/evaluation only)"}
+    from fashn_vton.remote_parser import WoobiAiHumanParser
+
+    return {"licence": "Apache-2.0 (MediaPipe via Woobi AI)", **WoobiAiHumanParser().health()}
+
+
 @app.get("/health")
 def health():
     import torch
@@ -130,6 +149,8 @@ def health():
         "cuda_available": cuda_ok,
         "recommended_dtype": dtype,
         "model_loaded": _pipeline is not None,
+        "human_parser": HUMAN_PARSER,
+        "human_parser_status": _human_parser_status(),
         **weight_info,
     }
 
@@ -182,6 +203,8 @@ def run_tryon(req: TryOnRequest):
             },
         }
     except Exception as exc:
+        if type(exc).__name__ == "HumanParserUnavailable":
+            raise HTTPException(status_code=503, detail=str(exc))
         raise HTTPException(status_code=500, detail=f"Inference error: {exc}")
 
 

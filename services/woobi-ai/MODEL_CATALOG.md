@@ -215,7 +215,11 @@ The pipeline calls the parser on every try-on to build the clothing-agnostic ima
 **Caveats before production:**
 
 - Only **one** person/garment pair was tested. Validate on a set covering poses, dresses and bottoms (where the missing `dress`/`skirt` classes matter), and on flat-lays.
-- `fashn_vton` still **imports the `fashn-human-parser` package** for its label constants. That package's LICENSE also points to the NVIDIA terms. A commercial build therefore needs those constants supplied without the package, through a fork/patch of `services/fashn-vton` or a shim package. **Not done; it needs your approval** because it changes an existing Woobi folder.
+- ~~`fashn_vton` still imports the `fashn-human-parser` package~~ **Done 2026-12-07.**
+  - **Labels:** the label constants now live in `fashn_vton/labels.py` (Apache-2.0).
+  - **Sidecar:** `server.py` gets parse maps from `POST /api/ai/tryon/parse` (this service) through `fashn_vton/remote_parser.py`.
+  - **Package removed:** `fashn-human-parser` is only an optional `research` extra and is uninstalled from the repo venv. It is never imported on that path.
+  - **End to end through HTTP:** 36.8 s, 2.6 GB VRAM, MAE 1.46/255 vs the precomputed-MediaPipe run and 2.39/255 vs the FASHN-parser run (`reports/tryon/fashn_vton_504x336_woobi_api.png`). See `services/fashn-vton/README.md` → "Woobi changes".
 - Try-on still takes about 34 s per image on the RTX 3050. Use it as a background job only.
 
 ## Optimisation rules applied in code

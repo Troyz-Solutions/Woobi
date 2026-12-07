@@ -33,7 +33,6 @@ from PIL import Image
 from fashn_vton.pipeline import TryOnPipeline
 from fashn_vton.dwpose import DWposeDetector
 from fashn_vton.tryon_mmdit import TryOnModel
-from fashn_human_parser import FashnHumanParser
 from safetensors.torch import load_file
 
 REPO = Path(__file__).resolve().parents[3]
@@ -157,7 +156,11 @@ class LowVramPipeline(TryOnPipeline):
     def _setup_hp_model(self):
         if self._parser_kind == "precomputed":
             self.hp_model = RecordingParser(PrecomputedParser(self._parse_dir))
-        else:
+        elif self._parser_kind == "woobi-ai":  # commercial path: Woobi AI /api/ai/tryon/parse (Apache-2.0)
+            from fashn_vton.remote_parser import WoobiAiHumanParser
+            self.hp_model = RecordingParser(WoobiAiHumanParser())
+        else:  # research only: NVIDIA SegFormer licence; needs `pip install fashn-vton[research]`
+            from fashn_human_parser import FashnHumanParser
             self.hp_model = RecordingParser(FashnHumanParser(device="cpu"))
 
 
@@ -169,8 +172,9 @@ def main() -> int:
     ap.add_argument("--person", default=str(FASHN / "examples" / "data" / "model.webp"))
     ap.add_argument("--garment", default=str(FASHN / "examples" / "data" / "garment.webp"))
     ap.add_argument("--category", default="tops")
-    ap.add_argument("--parser", choices=["fashn", "precomputed"], default="fashn",
-                    help="fashn = FASHN human parser (non-commercial); precomputed = maps from --parse-dir")
+    ap.add_argument("--parser", choices=["woobi-ai", "fashn", "precomputed"], default="woobi-ai",
+                    help="woobi-ai = MediaPipe stand-in via the Woobi AI API (Apache-2.0, needs run_api.ps1); "
+                         "fashn = FASHN human parser (non-commercial, research extra); precomputed = maps from --parse-dir")
     ap.add_argument("--parse-dir", type=Path, help="folder from make_fashn_parse_maps.py (with --parser precomputed)")
     ap.add_argument("--masked", action="store_true",
                     help="segmentation_free=False: mask the person's clothing using the parse map")

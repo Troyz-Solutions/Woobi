@@ -59,10 +59,10 @@ def main() -> int:
         try:
             from transformers import CLIPModel, CLIPProcessor
 
-            cache = str(settings.models_dir / "hf")
-            CLIPProcessor.from_pretrained(settings.clip_model_id, cache_dir=cache)
-            CLIPModel.from_pretrained(settings.clip_model_id, cache_dir=cache)
-            print(f"  [ok] {settings.clip_model_id} -> {cache}")
+            kw = settings.clip_load_kwargs
+            CLIPProcessor.from_pretrained(settings.clip_model_id, cache_dir=kw["cache_dir"], revision=kw.get("revision"))
+            CLIPModel.from_pretrained(settings.clip_model_id, **kw)
+            print(f"  [ok] {settings.clip_model_id} @ {kw.get('revision', 'main')} (safetensors) -> {kw['cache_dir']}")
         except Exception as exc:
             ok = False
             print(f"  [FAIL] CLIP {settings.clip_model_id}: {exc}")

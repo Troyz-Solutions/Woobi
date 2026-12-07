@@ -59,7 +59,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 
 1. ✅ `audit.ps1` (2026-12-07)
 2. ✅ `setup.ps1 -Python "%APPDATA%\uv\python\cpython-3.11.18-windows-x86_64-none\python.exe"` (2026-12-07)
-3. ✅ `download_models.py --clip`, `benchmark.py --clip` and `clip_eval.py` (2026-12-07). Free RAM before loading was 2.60 GB. The HF cache came to **1,158 MB** rather than about 600 MB, because the weights were downloaded twice (`.bin` + `.safetensors`). The 577 MB `pytorch_model.bin` copy can be deleted once you approve.
+3. ✅ `download_models.py --clip`, `benchmark.py --clip` and `clip_eval.py` (2026-12-07). Free RAM before loading was 2.60 GB. The first download came to 1,158 MB because the weights were fetched twice (`.bin` + `.safetensors`). **Fixed:** the duplicate `pytorch_model.bin` was deleted (approved), and the default CLIP is now pinned to the safetensors revision, so the cache holds 584 MB. Verified that it loads offline and online with nothing re-downloaded, that predictions are identical before and after (30 of 30), and that the tests pass (44 of 44).
 4. ✅ FASHN VTON v1.5 benchmarked at 504×336 (2026-12-07). Nothing was downloaded: the 2.38 GB of weights were already on disk and their SHA-256 hashes verified. **Works: 37.8 s per try-on, 2.6 GB peak VRAM, 2.7 GB peak RAM.** Blocked for commercial use, because its human parser is NVIDIA-SegFormer non-commercial. See `MODEL_CATALOG.md` → Try-on.
 5. ⏳ Optional: re-run `benchmark.py` on the "Best performance" power plan to see whether the 2× CPU gap closes.
 

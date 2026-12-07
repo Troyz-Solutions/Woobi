@@ -88,8 +88,10 @@ class ClipFashionClassifier:
             try:
                 from transformers import CLIPModel, CLIPProcessor
 
-                processor = CLIPProcessor.from_pretrained(settings.clip_model_id, cache_dir=str(settings.models_dir / "hf"))
-                model = CLIPModel.from_pretrained(settings.clip_model_id, cache_dir=str(settings.models_dir / "hf"))
+                kw = settings.clip_load_kwargs
+                processor = CLIPProcessor.from_pretrained(settings.clip_model_id, cache_dir=kw["cache_dir"],
+                                                          revision=kw.get("revision"))
+                model = CLIPModel.from_pretrained(settings.clip_model_id, **kw)
             except Exception as exc:
                 raise ModelUnavailableError(
                     f"Could not load CLIP '{settings.clip_model_id}': {exc}. "

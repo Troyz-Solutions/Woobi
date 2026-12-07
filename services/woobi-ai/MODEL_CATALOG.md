@@ -24,7 +24,7 @@ All three MediaPipe models together: **≈ 0.42 GB process RSS** in the running 
 
 | Model | Source | Licence | Disk | VRAM (measured) | RAM (measured) | Speed (measured, laptop) | Tested |
 |---|---|---|---|---|---|---|---|
-| CLIP ViT-B/32 zero-shot | huggingface.co/openai/clip-vit-base-patch32 | MIT (unverified) | 577 MB of weights. **The HF cache holds 1,158 MB**: `pytorch_model.bin` (main revision) and `model.safetensors` (auto-converted revision) were both downloaded | **309 MB allocated, 318 MB reserved** (fp16, peak over 6 images) | +742 MB RSS when loaded to GPU (process 1.6 GB); +501 MB on CPU | **GPU fp16: 32.5 ms** warm p50 (2.0 s cold, including load). **CPU fp32: 103 ms** warm p50 (1.4 s cold). GPU is **3.2× faster** | ✅ Laptop GPU and CPU, real weights. GPU and CPU top-1 agree on 30 of 30 predictions |
+| CLIP ViT-B/32 zero-shot | huggingface.co/openai/clip-vit-base-patch32 | MIT (unverified) | 577 MB `model.safetensors` (584 MB cache). The model is pinned to revision `c237dc49…`, HF's safetensors conversion (refs/pr/66, other files identical to main), and loads with `use_safetensors=True`. The duplicate `pytorch_model.bin` was deleted on 2026-12-07; this pin stops it being downloaded again. Override with `WOOBI_AI_CLIP_REVISION` | **309 MB allocated, 318 MB reserved** (fp16, peak over 6 images) | +742 MB RSS when loaded to GPU (process 1.6 GB); +501 MB on CPU | **GPU fp16: 32.5 ms** warm p50 (2.0 s cold, including load). **CPU fp32: 103 ms** warm p50 (1.4 s cold). GPU is **3.2× faster** | ✅ Laptop GPU and CPU, real weights. GPU and CPU top-1 agree on 30 of 30 predictions |
 
 ### CLIP accuracy on the 6 example images (top-1, GPU fp16)
 

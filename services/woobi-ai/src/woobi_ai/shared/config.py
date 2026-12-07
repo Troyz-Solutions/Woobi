@@ -12,6 +12,11 @@ from pathlib import Path
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[3]  # services/woobi-ai
 
+DEFAULT_CLIP_MODEL = "openai/clip-vit-base-patch32"
+# refs/pr/66 of openai/clip-vit-base-patch32: HF's safetensors conversion; all other files identical to main
+# (verified 2026-12-07 by comparing blob ids of both revisions).
+DEFAULT_CLIP_SAFETENSORS_REVISION = "c237dc49a33fc61debc9276459120b7eac67e7ef"
+
 
 def _default_home() -> Path:
     if platform.system() == "Windows":
@@ -42,7 +47,23 @@ class Settings:
     min_free_ram_mb: int = field(default_factory=lambda: int(os.environ.get("WOOBI_AI_MIN_FREE_RAM_MB", "1024")))
     # Refuse downloads that would leave less than this much disk free (GB).
     min_free_disk_gb: float = field(default_factory=lambda: float(os.environ.get("WOOBI_AI_MIN_FREE_DISK_GB", "20")))
-    clip_model_id: str = field(default_factory=lambda: os.environ.get("WOOBI_AI_CLIP_MODEL", "openai/clip-vit-base-patch32"))
+    clip_model_id: str = field(default_factory=lambda: os.environ.get("WOOBI_AI_CLIP_MODEL", DEFAULT_CLIP_MODEL))
+    # Hugging Face revision to load. Empty = the repo's default branch.
+    clip_revision: str = field(default_factory=lambda: os.environ.get("WOOBI_AI_CLIP_REVISION", ""))
+
+    @property
+    def clip_load_kwargs(self) -> dict:
+        """Keyword arguments for transformers' from_pretrained for the configured CLIP model.
+
+        openai/clip-vit-base-patch32's main branch only has pytorch_model.bin (pickle). Its safetensors
+        weights live in HF's auto-conversion commit, so the default model is pinned to that commit and
+        loaded with use_safetensors=True: one ~577 MB download instead of .bin + .safetensors (~1.16 GB).
+        """
+        revision = self.clip_revision or (DEFAULT_CLIP_SAFETENSORS_REVISION if self.clip_model_id == DEFAULT_CLIP_MODEL else None)
+        kw: dict = {"cache_dir": str(self.models_dir / "hf"), "use_safetensors": True}
+        if revision:
+            kw["revision"] = revision
+        return kw
 
     @property
     def models_dir(self) -> Path:

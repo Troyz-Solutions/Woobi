@@ -92,8 +92,8 @@ def cmd_download(name: str) -> int:
             print(f"  downloading {fname}")
             urllib.request.urlretrieve(url, target)  # noqa: S310
         manifest[fname] = hashlib.sha256(target.read_bytes()).hexdigest()
-    (dest / "LICENSE.txt").write_text(f"{d['licence']}\nAttribution: {d['attribution']}\n")
-    (dest / "manifest.json").write_text(json.dumps({"source": d["files"], "sha256": manifest, "classes": d.get("classes")}, indent=2))
+    (dest / "LICENSE.txt").write_text(f"{d['licence']}\nAttribution: {d['attribution']}\n", encoding="utf-8")
+    (dest / "manifest.json").write_text(json.dumps({"source": d["files"], "sha256": manifest, "classes": d.get("classes")}, indent=2), encoding="utf-8")
     if name == "fashion_mnist":
         x, _ = _read_idx(raw / "train-images-idx3-ubyte.gz")
         y, _ = _read_idx(raw / "train-labels-idx1-ubyte.gz")

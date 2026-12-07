@@ -57,4 +57,4 @@ def pytest_sessionfinish(session, exitstatus):
     out.parent.mkdir(exist_ok=True)
     summary = {s: sum(r["outcome"] == s for r in _results) for s in ("passed", "failed", "skipped")}
     out.write_text(json.dumps({"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "summary": summary,
-                               "system": system_report(), "results": _results}, indent=2, default=str))
+                               "system": system_report(), "results": _results}, indent=2, default=str), encoding="utf-8")

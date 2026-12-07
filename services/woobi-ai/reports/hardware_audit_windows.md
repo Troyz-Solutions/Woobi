@@ -1,4 +1,4 @@
-# Hardware & software audit (Windows) — 2026-12-07 00:26
+# Hardware & software audit (Windows) â€” 2026-12-07 00:26
 
 | Item | Value |
 |---|---|

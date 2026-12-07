@@ -1,0 +1,646 @@
+{
+  "generated": "2026-12-07 09:11:10",
+  "model": "openai/clip-vit-base-patch32",
+  "cuda": {
+    "person_portrait.jpg": {
+      "category": [
+        [
+          "suit",
+          0.587
+        ],
+        [
+          "shirt",
+          0.102
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.769
+        ],
+        [
+          "short sleeve",
+          0.084
+        ]
+      ],
+      "neckline": [
+        [
+          "scoop neck",
+          0.307
+        ],
+        [
+          "v-neck",
+          0.245
+        ]
+      ],
+      "pattern": [
+        [
+          "checked",
+          0.276
+        ],
+        [
+          "striped",
+          0.27
+        ]
+      ],
+      "style": [
+        [
+          "formal",
+          0.607
+        ],
+        [
+          "traditional",
+          0.157
+        ]
+      ],
+      "precision": "float16"
+    },
+    "person_pose.jpg": {
+      "category": [
+        [
+          "shorts",
+          0.503
+        ],
+        [
+          "t-shirt",
+          0.153
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "sleeveless",
+          0.344
+        ],
+        [
+          "long sleeve",
+          0.261
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.354
+        ],
+        [
+          "scoop neck",
+          0.215
+        ]
+      ],
+      "pattern": [
+        [
+          "solid",
+          0.467
+        ],
+        [
+          "graphic print",
+          0.317
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.919
+        ],
+        [
+          "traditional",
+          0.039
+        ]
+      ],
+      "precision": "float16"
+    },
+    "synthetic_trousers_beige.png": {
+      "category": [
+        [
+          "trousers",
+          0.835
+        ],
+        [
+          "shorts",
+          0.072
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.484
+        ],
+        [
+          "short sleeve",
+          0.193
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.357
+        ],
+        [
+          "scoop neck",
+          0.174
+        ]
+      ],
+      "pattern": [
+        [
+          "solid",
+          0.944
+        ],
+        [
+          "graphic print",
+          0.021
+        ]
+      ],
+      "style": [
+        [
+          "formal",
+          0.403
+        ],
+        [
+          "streetwear",
+          0.227
+        ]
+      ],
+      "precision": "float16"
+    },
+    "synthetic_tshirt_green_checked.png": {
+      "category": [
+        [
+          "t-shirt",
+          0.856
+        ],
+        [
+          "shirt",
+          0.128
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.576
+        ],
+        [
+          "short sleeve",
+          0.392
+        ]
+      ],
+      "neckline": [
+        [
+          "collared",
+          0.545
+        ],
+        [
+          "v-neck",
+          0.218
+        ]
+      ],
+      "pattern": [
+        [
+          "graphic print",
+          0.526
+        ],
+        [
+          "checked",
+          0.417
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.414
+        ],
+        [
+          "streetwear",
+          0.237
+        ]
+      ],
+      "precision": "float16"
+    },
+    "synthetic_tshirt_navy_striped.png": {
+      "category": [
+        [
+          "t-shirt",
+          0.879
+        ],
+        [
+          "shirt",
+          0.104
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.618
+        ],
+        [
+          "short sleeve",
+          0.358
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.363
+        ],
+        [
+          "collared",
+          0.337
+        ]
+      ],
+      "pattern": [
+        [
+          "striped",
+          0.565
+        ],
+        [
+          "graphic print",
+          0.226
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.449
+        ],
+        [
+          "casual",
+          0.201
+        ]
+      ],
+      "precision": "float16"
+    },
+    "synthetic_tshirt_red_solid.png": {
+      "category": [
+        [
+          "t-shirt",
+          0.867
+        ],
+        [
+          "shirt",
+          0.075
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.7
+        ],
+        [
+          "short sleeve",
+          0.251
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.353
+        ],
+        [
+          "crew neck",
+          0.277
+        ]
+      ],
+      "pattern": [
+        [
+          "solid",
+          0.597
+        ],
+        [
+          "graphic print",
+          0.384
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.434
+        ],
+        [
+          "formal",
+          0.224
+        ]
+      ],
+      "precision": "float16"
+    },
+    "_peak_vram_allocated_mb": 309.4,
+    "_peak_vram_reserved_mb": 318.0
+  },
+  "cpu": {
+    "person_portrait.jpg": {
+      "category": [
+        [
+          "suit",
+          0.587
+        ],
+        [
+          "shirt",
+          0.101
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.769
+        ],
+        [
+          "short sleeve",
+          0.084
+        ]
+      ],
+      "neckline": [
+        [
+          "scoop neck",
+          0.308
+        ],
+        [
+          "v-neck",
+          0.246
+        ]
+      ],
+      "pattern": [
+        [
+          "checked",
+          0.274
+        ],
+        [
+          "striped",
+          0.273
+        ]
+      ],
+      "style": [
+        [
+          "formal",
+          0.61
+        ],
+        [
+          "traditional",
+          0.157
+        ]
+      ],
+      "precision": "float32"
+    },
+    "person_pose.jpg": {
+      "category": [
+        [
+          "shorts",
+          0.505
+        ],
+        [
+          "t-shirt",
+          0.151
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "sleeveless",
+          0.345
+        ],
+        [
+          "long sleeve",
+          0.261
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.356
+        ],
+        [
+          "scoop neck",
+          0.215
+        ]
+      ],
+      "pattern": [
+        [
+          "solid",
+          0.464
+        ],
+        [
+          "graphic print",
+          0.319
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.92
+        ],
+        [
+          "traditional",
+          0.039
+        ]
+      ],
+      "precision": "float32"
+    },
+    "synthetic_trousers_beige.png": {
+      "category": [
+        [
+          "trousers",
+          0.836
+        ],
+        [
+          "shorts",
+          0.072
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.482
+        ],
+        [
+          "short sleeve",
+          0.193
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.357
+        ],
+        [
+          "scoop neck",
+          0.176
+        ]
+      ],
+      "pattern": [
+        [
+          "solid",
+          0.943
+        ],
+        [
+          "graphic print",
+          0.022
+        ]
+      ],
+      "style": [
+        [
+          "formal",
+          0.407
+        ],
+        [
+          "streetwear",
+          0.227
+        ]
+      ],
+      "precision": "float32"
+    },
+    "synthetic_tshirt_green_checked.png": {
+      "category": [
+        [
+          "t-shirt",
+          0.857
+        ],
+        [
+          "shirt",
+          0.127
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.573
+        ],
+        [
+          "short sleeve",
+          0.395
+        ]
+      ],
+      "neckline": [
+        [
+          "collared",
+          0.546
+        ],
+        [
+          "v-neck",
+          0.217
+        ]
+      ],
+      "pattern": [
+        [
+          "graphic print",
+          0.529
+        ],
+        [
+          "checked",
+          0.414
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.412
+        ],
+        [
+          "streetwear",
+          0.238
+        ]
+      ],
+      "precision": "float32"
+    },
+    "synthetic_tshirt_navy_striped.png": {
+      "category": [
+        [
+          "t-shirt",
+          0.879
+        ],
+        [
+          "shirt",
+          0.103
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.617
+        ],
+        [
+          "short sleeve",
+          0.359
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.362
+        ],
+        [
+          "collared",
+          0.338
+        ]
+      ],
+      "pattern": [
+        [
+          "striped",
+          0.566
+        ],
+        [
+          "graphic print",
+          0.227
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.448
+        ],
+        [
+          "casual",
+          0.198
+        ]
+      ],
+      "precision": "float32"
+    },
+    "synthetic_tshirt_red_solid.png": {
+      "category": [
+        [
+          "t-shirt",
+          0.868
+        ],
+        [
+          "shirt",
+          0.075
+        ]
+      ],
+      "sleeve_length": [
+        [
+          "three-quarter sleeve",
+          0.7
+        ],
+        [
+          "short sleeve",
+          0.252
+        ]
+      ],
+      "neckline": [
+        [
+          "v-neck",
+          0.352
+        ],
+        [
+          "crew neck",
+          0.276
+        ]
+      ],
+      "pattern": [
+        [
+          "solid",
+          0.594
+        ],
+        [
+          "graphic print",
+          0.387
+        ]
+      ],
+      "style": [
+        [
+          "sportswear",
+          0.435
+        ],
+        [
+          "formal",
+          0.226
+        ]
+      ],
+      "precision": "float32"
+    }
+  }
+}

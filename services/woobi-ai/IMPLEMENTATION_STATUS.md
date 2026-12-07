@@ -16,7 +16,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 | 3 | PyTorch CUDA verification | ✅ | **torch 2.14.1+cu130** (the cu130 index tops out at 2.14.1, not the 2.15 tested on CPU). CUDA available, sm_86, bf16 supported, cuDNN 9.24, 4095 MB dedicated VRAM. GPU **fp16 matmul 3.5 TFLOPS**. GPU tests all pass |
 | 4 | Dataset discovery & licensing | ✅ | `DATASET_CATALOG.md`, `LICENSE_AUDIT.md` |
 | 5 | Model selection | ✅ | `MODEL_CATALOG.md`. 3 MediaPipe models downloaded on the laptop (5.5 + 17.7 + 15.6 MB, SHA-256 checked) |
-| 6 | Fashion classification prototype | ✅ (MediaPipe) / ⚠️ (CLIP) | CLIP GPU fp16 code path passes on the RTX 3050 using the tiny test model. **Real CLIP weights are still not downloaded** |
+| 6 | Fashion classification prototype | ✅ (MediaPipe) / ⚠️ (CLIP) | Real CLIP ViT-B/32 weights run on the RTX 3050. **GPU fp16: 32.5 ms vs CPU: 103 ms; peak VRAM 309 MB.** Category is accurate (5 of 5 plus 1 partial) and pattern 4 of 6. Sleeve (1 of 5) and neckline (0 of 3) are not usable yet. See `MODEL_CATALOG.md`, `reports/clip_eval_windows.json` |
 | 7 | Garment segmentation prototype | ✅ | Passes on the laptop |
 | 8 | Pose estimation prototype | ✅ | Passes on the laptop |
 | 9 | FastAPI backend | ✅ | API tests pass on the laptop; start with `scripts/windows/run_api.ps1` |
@@ -31,22 +31,27 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 | GPU matmul fp32 + fp16 | ✅ (health check: 3.5 TFLOPS fp16) |
 | Device selection: CPU override, low-VRAM fallback, forced-CUDA error | ✅ |
 | CLIP backend GPU fp16 (tiny test model) | ✅ |
+| CLIP ViT-B/32 real weights, GPU fp16 | ✅ 32.5 ms warm, 309 MB peak VRAM allocated (318 MB reserved). Top-1 identical to CPU fp32 on 30 of 30 predictions |
 | System report never counts shared GPU memory as VRAM | ✅ |
 | Memory budget (no leak over repeated runs) | ✅ |
 | GPU temperature at idle | 46–48 °C |
 
-## Laptop benchmark (`reports/performance_windows.md`, CPU, on AC, Balanced power plan)
+## Laptop benchmark (`reports/performance_windows.md`, 2026-12-07 09:09, on AC, Balanced power plan)
 
-| Workload | Cold (ms) | Warm p50 (ms) | Container warm p50 (ms) |
-|---|---|---|---|
-| Classify (category only) | 1036 | **27** | 19 |
-| Classify + colour/pattern | 1039 | **970** | 462 |
-| Segment product (GrabCut 512 px) | 759 | **765** | 336 |
-| Segment person (MediaPipe) | 260 | **259** | 108 |
-| Pose (MediaPipe lite) | 204 | **68** | 40 |
-| Outfit analysis | 326 | **329** | 158 |
+| Workload | Device | Cold (ms) | Warm p50 (ms) | Peak VRAM | Container warm p50 (ms) |
+|---|---|---|---|---|---|
+| Classify (category only) | CPU | 1797 | **30** | – | 19 |
+| Classify + colour/pattern | CPU | 1180 | **1012** | – | 462 |
+| Segment product (GrabCut 512 px) | CPU | 845 | **826** | – | 336 |
+| Segment person (MediaPipe) | CPU | 274 | **260** | – | 108 |
+| Pose (MediaPipe lite) | CPU | 259 | **71** | – | 40 |
+| Outfit analysis | CPU | 344 | **330** | – | 158 |
+| CLIP ViT-B/32 classify | **GPU fp16** | 1992 | **32.5** | **309 MB** | – |
+| CLIP ViT-B/32 classify | CPU fp32 | 1412 | **103** | – | – |
 
-- **No VRAM used.** All of these models run on the CPU, because MediaPipe's GPU delegate isn't available on Windows. The GPU stays free for CLIP and the browser's 3D studio.
+(The benchmark prints "VRAM peak 8" on the CPU CLIP row. That is left over from the GPU row, not GPU use.)
+
+- **MediaPipe models use no VRAM.** They run on the CPU, because MediaPipe's GPU delegate isn't available on Windows. CLIP is the only GPU workload, and it leaves about 3.6 GB of VRAM free.
 - **About 2× slower than the container.** The cause wasn't investigated. Likely factors are the Balanced power plan and the low free RAM (about 3 GB). Pose and category-only classification are still interactive. GrabCut product segmentation (about 0.77 s) is the bottleneck.
 - **Memory use:** process RSS grows by about 100 MB for classification and about 65 MB for pose.
 
@@ -54,7 +59,7 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 
 1. ✅ `audit.ps1` (2026-12-07)
 2. ✅ `setup.ps1 -Python "%APPDATA%\uv\python\cpython-3.11.18-windows-x86_64-none\python.exe"` (2026-12-07)
-3. ⏳ **Needs approval (about 600 MB):** `download_models.py --clip`, then `benchmark.py --clip` for real CLIP GPU numbers. Close other apps first: CLIP needs at least 1.5 GB of free RAM.
+3. ✅ `download_models.py --clip`, `benchmark.py --clip` and `clip_eval.py` (2026-12-07). Free RAM before loading was 2.60 GB. The HF cache came to **1,158 MB** rather than about 600 MB, because the weights were downloaded twice (`.bin` + `.safetensors`). The 577 MB `pytorch_model.bin` copy can be deleted once you approve.
 4. ⏳ **Needs approval (several GB):** benchmark FASHN VTON v1.5 at 512 px with CPU offload.
 5. ⏳ Optional: re-run `benchmark.py` on the "Best performance" power plan to see whether the 2× CPU gap closes.
 
@@ -71,4 +76,8 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
 
 - No changes to existing Woobi app files. The service lives entirely in `services/woobi-ai/`.
 - No try-on model was run. The endpoint returns 501 with a feasibility report.
-- No CLIP weights, no large datasets, no training jobs, no paid or cloud resources.
+- No large datasets, no training jobs, no paid or cloud resources.
+
+## Fixes made on 2026-12-07
+
+- **UTF-8 report writing.** `write_text()` calls in `benchmark.py`, `audit_hardware.py`, `datasets.py`, `tests/conftest.py` and `examples/demo.py` now pass `encoding="utf-8"`. Without it, Windows wrote reports in cp1252. `hardware_audit_windows.md` and `performance_windows.md` were converted to UTF-8.

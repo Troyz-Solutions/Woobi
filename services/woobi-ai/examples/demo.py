@@ -38,5 +38,5 @@ if p["person_found"]:
 print("3. pose: person_found =", p["person_found"], "| core visibility", p.get("mean_core_visibility"))
 o = analyze_outfit(person)
 print("4. outfit:", o.get("sleeve_length"), "/", o.get("leg_coverage"))
-(out / "results.json").write_text(json.dumps({"classify": strip(c), "segment": strip(s), "pose": strip(p), "outfit": o}, indent=2, default=str))
+(out / "results.json").write_text(json.dumps({"classify": strip(c), "segment": strip(s), "pose": strip(p), "outfit": o}, indent=2, default=str), encoding="utf-8")
 print("outputs ->", out)

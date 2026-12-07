@@ -84,7 +84,7 @@ def main() -> int:
     out_dir = ROOT / "reports"
     out_dir.mkdir(exist_ok=True)
     tag = platform.system().lower()
-    (out_dir / f"hardware_audit_{tag}.json").write_text(json.dumps(rep, indent=2, default=str))
+    (out_dir / f"hardware_audit_{tag}.json").write_text(json.dumps(rep, indent=2, default=str), encoding="utf-8")
     md = [f"# Hardware & software audit ({platform.system()}) — {time.strftime('%Y-%m-%d %H:%M')}", "",
           "| Item | Value |", "|---|---|",
           f"| OS | {rep['os']} |", f"| CPU | {rep.get('processor')} ({rep['physical_cpus']}C/{rep['logical_cpus']}T) |",
@@ -97,7 +97,7 @@ def main() -> int:
           "", "## Python packages", "", *[f"- {k}: {v or 'not installed'}" for k, v in pkgs.items()]]
     if rep["windows"]:
         md += ["", "## Windows CIM", "", "```json", json.dumps(rep["windows"], indent=2), "```"]
-    (out_dir / f"hardware_audit_{tag}.md").write_text("\n".join(md))
+    (out_dir / f"hardware_audit_{tag}.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md[:12]))
     print(f"\nwrote {out_dir / f'hardware_audit_{tag}.md'}")
     return 0

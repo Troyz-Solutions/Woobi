@@ -82,11 +82,11 @@ def main() -> int:
     out = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "system": system_report(), "results": rows}
     tag = platform.system().lower()
     (ROOT / "reports").mkdir(exist_ok=True)
-    (ROOT / "reports" / f"performance_{tag}.json").write_text(json.dumps(out, indent=2, default=str))
+    (ROOT / "reports" / f"performance_{tag}.json").write_text(json.dumps(out, indent=2, default=str), encoding="utf-8")
     md = [f"# Performance ({platform.system()}, {out['system']['logical_cpus']} logical CPUs) — {out['generated']}", "",
           "| Workload | Cold (ms) | Warm p50 (ms) | +RSS (MB) | Process RSS (MB) | VRAM peak (MB) |", "|---|---|---|---|---|---|"]
     md += [f"| {r['name']} | {r['cold_ms']} | {r['warm_p50_ms']} | {r['rss_increase_mb']} | {r['process_rss_mb']} | {r['vram_peak_mb'] or '-'} |" for r in rows]
-    (ROOT / "reports" / f"performance_{tag}.md").write_text("\n".join(md) + "\n")
+    (ROOT / "reports" / f"performance_{tag}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"wrote reports/performance_{tag}.md")
     return 0
 

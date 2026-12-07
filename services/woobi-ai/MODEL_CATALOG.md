@@ -6,8 +6,7 @@ How to read the "Tested" column:
 
 - **Tested (CPU)** means the model ran and passed assertions in the build container (Linux, 4 vCPU, no GPU). Numbers come from `reports/performance_linux.md`.
 - **Not tested** means the code path exists but the real weights were not run.
-
-Nothing in this file claims GPU results. They must come from running `scripts/benchmark.py --clip` on the laptop.
+- **Tested (laptop)** means measured on the RTX 3050 laptop on 2026-12-07: torch 2.14.1+cu130, on AC power, Balanced plan. Numbers come from `reports/performance_windows.md` and `reports/clip_eval_windows.json`.
 
 ## In use (baseline: commercially usable, CPU, tiny)
 
@@ -21,11 +20,38 @@ Nothing in this file claims GPU results. They must come from running `scripts/be
 
 All three MediaPipe models together: **≈ 0.42 GB process RSS** in the running API.
 
-## Optional (implemented, needs weights)
+## Optional (implemented, weights downloaded on the laptop)
 
-| Model | Source | Licence | Disk | Expected VRAM | Expected RAM | Tested | Notes |
+| Model | Source | Licence | Disk | VRAM (measured) | RAM (measured) | Speed (measured, laptop) | Tested |
 |---|---|---|---|---|---|---|---|
-| CLIP ViT-B/32 zero-shot | huggingface.co/openai/clip-vit-base-patch32 | MIT (unverified) | ~600 MB | ~0.4 GB fp16 (estimate) | ~1.5 GB | ⚠️ Code path tested on CPU with a tiny random CLIP. **Real weights not tested** (HF blocked in the build env). GPU fp16 path not tested (no GPU) | Adds category, pattern, sleeve, neckline and style. Falls back to CPU on low VRAM or OOM. Install with `python scripts/download_models.py --clip`, then `python scripts/benchmark.py --clip` |
+| CLIP ViT-B/32 zero-shot | huggingface.co/openai/clip-vit-base-patch32 | MIT (unverified) | 577 MB of weights. **The HF cache holds 1,158 MB**: `pytorch_model.bin` (main revision) and `model.safetensors` (auto-converted revision) were both downloaded | **309 MB allocated, 318 MB reserved** (fp16, peak over 6 images) | +742 MB RSS when loaded to GPU (process 1.6 GB); +501 MB on CPU | **GPU fp16: 32.5 ms** warm p50 (2.0 s cold, including load). **CPU fp32: 103 ms** warm p50 (1.4 s cold). GPU is **3.2× faster** | ✅ Laptop GPU and CPU, real weights. GPU and CPU top-1 agree on 30 of 30 predictions |
+
+### CLIP accuracy on the 6 example images (top-1, GPU fp16)
+
+✅ correct · ❌ wrong · ⚠️ debatable or partial · n/a means the attribute doesn't apply, but CLIP always answers because it has no "not applicable" label.
+
+| Image (ground truth) | Category | Sleeve | Neckline | Pattern | Style |
+|---|---|---|---|---|---|
+| Suit portrait, arms crossed (suit, long sleeve, collared shirt, solid suit + patterned tie, formal) | ✅ suit 0.59 | ❌ three-quarter 0.77 | ❌ scoop 0.31 | ❌ checked 0.28 (striped 0.27: near tie) | ✅ formal 0.61 |
+| Yoga photo (sleeveless top + shorts, round neck, black with yellow panels, sportswear) | ⚠️ shorts 0.50 (lower garment correct; single label misses the top) | ✅ sleeveless 0.34 | ❌ v-neck 0.35 | ✅ solid 0.47 | ✅ sportswear 0.92 |
+| Beige trousers (flat-lay) | ✅ trousers 0.84 | n/a (three-quarter 0.48) | n/a (v-neck 0.36) | ✅ solid 0.94 | ⚠️ formal 0.40 |
+| Green checked tee (flat-lay) | ✅ t-shirt 0.86 | ❌ three-quarter 0.58 | ❌ collared 0.55 | ❌ graphic print 0.53 (checked 2nd, 0.42) | ⚠️ sportswear 0.41 (casual expected) |
+| Navy striped tee (flat-lay) | ✅ t-shirt 0.88 | ❌ three-quarter 0.62 | ⚠️ v-neck 0.36 (the drawing has a notch neck) | ✅ striped 0.57 | ⚠️ sportswear 0.45 |
+| Red solid tee (flat-lay) | ✅ t-shirt 0.87 | ❌ three-quarter 0.70 | ⚠️ v-neck 0.35 | ✅ solid 0.60 | ⚠️ sportswear 0.43 |
+
+Scores, counting only clear cases:
+
+- **Category:** 5 of 5, plus 1 partial. Usable.
+- **Pattern:** 4 of 6. The MediaPipe/OpenCV heuristic got the checked tee right where CLIP failed, so combine the two.
+- **Style:** 2 of 2 on real photos. Flat-lays lean towards "sportswear".
+- **Sleeve:** 1 of 5. CLIP answers "three-quarter" for every garment that has sleeves, which looks like a prompt bias. Not usable as is.
+- **Neckline:** 0 of 3. Not usable.
+
+Next steps (not implemented):
+
+- Skip sleeve and neckline for bottoms.
+- Re-tune the sleeve and neckline prompts, or switch to a fashion-tuned model (Marqo-FashionSigLIP, below).
+- Treat confidence below about 0.4 as "unknown".
 
 ## Evaluated, not adopted
 

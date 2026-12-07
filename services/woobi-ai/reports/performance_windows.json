@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07 00:27:21",
+  "generated": "2026-12-07 09:09:12",
   "system": {
     "os": "Windows-10-10.0.26300-SP0",
     "machine": "AMD64",
@@ -9,13 +9,13 @@
     "physical_cpus": 6,
     "memory": {
       "ram_total_mb": 15636,
-      "ram_available_mb": 3114,
-      "process_rss_mb": 586,
+      "ram_available_mb": 1657,
+      "process_rss_mb": 1674,
       "vram_total_mb": 4095,
-      "vram_free_mb": 3299,
-      "torch_allocated_mb": 0,
-      "torch_peak_mb": 0,
-      "disk_free_gb": 245.6
+      "vram_free_mb": 3253,
+      "torch_allocated_mb": 8,
+      "torch_peak_mb": 8,
+      "disk_free_gb": 243.5
     },
     "nvidia_smi": {
       "driver_cuda_version": "13.1",
@@ -24,11 +24,11 @@
           "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
           "driver_version": "591.91",
           "memory.total": "4096",
-          "memory.used": "69",
-          "memory.free": "3894",
-          "temperature.gpu": "46",
+          "memory.used": "115",
+          "memory.free": "3848",
+          "temperature.gpu": "41",
           "utilization.gpu": "0",
-          "power.draw": "14.25"
+          "power.draw": "13.57"
         }
       ]
     },
@@ -49,57 +49,75 @@
   "results": [
     {
       "name": "classify (mediapipe, no attributes)",
-      "cold_ms": 1035.7,
-      "warm_p50_ms": 27.0,
-      "warm_max_ms": 27.3,
-      "rss_increase_mb": 102.5,
-      "process_rss_mb": 153,
+      "cold_ms": 1797.2,
+      "warm_p50_ms": 30.2,
+      "warm_max_ms": 31.9,
+      "rss_increase_mb": 101.8,
+      "process_rss_mb": 152,
       "vram_peak_mb": null
     },
     {
       "name": "classify (mediapipe + colour/pattern)",
-      "cold_ms": 1038.8,
-      "warm_p50_ms": 970.1,
-      "warm_max_ms": 979.6,
-      "rss_increase_mb": 103.8,
-      "process_rss_mb": 257,
+      "cold_ms": 1180.1,
+      "warm_p50_ms": 1011.5,
+      "warm_max_ms": 1035.3,
+      "rss_increase_mb": 103.5,
+      "process_rss_mb": 256,
       "vram_peak_mb": null
     },
     {
       "name": "segment product (GrabCut 512px)",
-      "cold_ms": 759.4,
-      "warm_p50_ms": 764.6,
-      "warm_max_ms": 767.5,
-      "rss_increase_mb": -0.7,
+      "cold_ms": 845.0,
+      "warm_p50_ms": 825.5,
+      "warm_max_ms": 853.6,
+      "rss_increase_mb": 0.1,
       "process_rss_mb": 256,
       "vram_peak_mb": null
     },
     {
       "name": "segment person (MediaPipe multiclass)",
-      "cold_ms": 260.3,
-      "warm_p50_ms": 258.7,
-      "warm_max_ms": 261.7,
-      "rss_increase_mb": 1.8,
-      "process_rss_mb": 258,
+      "cold_ms": 273.5,
+      "warm_p50_ms": 259.6,
+      "warm_max_ms": 264.3,
+      "rss_increase_mb": 0.9,
+      "process_rss_mb": 257,
       "vram_peak_mb": null
     },
     {
       "name": "pose estimate (MediaPipe lite)",
-      "cold_ms": 204.3,
-      "warm_p50_ms": 68.1,
-      "warm_max_ms": 74.5,
-      "rss_increase_mb": 65.1,
-      "process_rss_mb": 323,
+      "cold_ms": 258.6,
+      "warm_p50_ms": 70.9,
+      "warm_max_ms": 73.4,
+      "rss_increase_mb": 65.4,
+      "process_rss_mb": 322,
       "vram_peak_mb": null
     },
     {
       "name": "analyze outfit (pose + seg + colour)",
-      "cold_ms": 325.7,
-      "warm_p50_ms": 329.1,
-      "warm_max_ms": 343.1,
-      "rss_increase_mb": 3.0,
+      "cold_ms": 343.8,
+      "warm_p50_ms": 330.4,
+      "warm_max_ms": 333.3,
+      "rss_increase_mb": 4.0,
       "process_rss_mb": 326,
       "vram_peak_mb": null
+    },
+    {
+      "name": "classify CLIP ViT-B/32 (cuda)",
+      "cold_ms": 1991.9,
+      "warm_p50_ms": 32.5,
+      "warm_max_ms": 33.3,
+      "rss_increase_mb": 742.0,
+      "process_rss_mb": 1644,
+      "vram_peak_mb": 309
+    },
+    {
+      "name": "classify CLIP ViT-B/32 (cpu)",
+      "cold_ms": 1411.9,
+      "warm_p50_ms": 103.4,
+      "warm_max_ms": 111.8,
+      "rss_increase_mb": 500.8,
+      "process_rss_mb": 2160,
+      "vram_peak_mb": 8
     }
   ]
 }

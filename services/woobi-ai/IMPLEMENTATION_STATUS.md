@@ -80,6 +80,11 @@ _Last updated: 2026-12-07. Branch: `claude/charming-hawking-bhzscc`._
    - **End-to-end try-on through HTTP:** 36.8 s, 2.6 GB VRAM, matches the earlier MediaPipe run (MAE 1.46/255).
    - 60 tests pass.
    - **The FASHN sidecar now needs the Woobi AI API running** (`run_api.ps1`).
+9. ✅ Wider try-on test (2026-12-07): 24 pairs (4 people × 6 Pexels garments) at 504×336, MediaPipe parser, default mode, `scripts/fashn_vton_batch.py`.
+   - **Performance:** 0 errors, **23.6 s per pair** with the model loaded once, 2.6 GB VRAM.
+   - **Results: 1 pass, 5 minor issue, 18 fail.**
+   - **Causes:** cluttered garment photos (props and background bleed in), side poses, and folded garments. The only clean flat-lay worked on front-facing people. The parser isn't used in this mode, so the swap didn't cause the failures.
+   - **Kept out of the repo:** images, `SOURCES.md` and the contact sheet stay in `C:\Woobi-AI`. Only the anonymised table is committed: `reports/tryon_wide_test.md`.
 
 ## Known limitations (found during testing)
 

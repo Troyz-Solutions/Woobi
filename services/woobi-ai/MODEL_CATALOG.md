@@ -63,7 +63,7 @@ Next steps (not implemented):
 
 1. `pip install -r requirements-gpu.txt` (adds `open_clip_torch==4.2.2` and `timm==1.0.31`).
 2. `python scripts/download_models.py --fashion-siglip`
-3. Set `WOOBI_AI_CLIP_MODEL=Marqo/marqo-fashionSigLIP` and call `/api/ai/fashion/classify?backend=clip`.
+3. Call `/api/ai/fashion/classify?backend=clip`. With the default `WOOBI_AI_CLIP_MODEL=auto`, Marqo is used whenever CUDA is available. Set the variable to `Marqo/marqo-fashionSigLIP` to force it.
 
 The backend is `fashion_intelligence/openclip_backend.py`. It loads from the local folder only (open_clip `local-dir:`), so it never downloads at runtime. It uses the same prompts, output format and fp16/CPU/OOM policy as the CLIP backend.
 
@@ -100,7 +100,12 @@ Same ground truth and markers as the CLIP table above. Both models were measured
 - **Neckline:** unreliable for both models. Hide it, or show it only when confidence is at least 0.6.
 - **Pattern:** combine the model's label with the OpenCV heuristic (good on flat-lays) rather than trusting either alone on real photos.
 
-The default in `config.py` is unchanged (still CLIP) until you decide. Switching it is a one-line change plus making `setup.ps1` download it.
+**Adopted 2026-12-07.** `WOOBI_AI_CLIP_MODEL` now defaults to `auto`:
+
+- **Model choice:** Marqo-FashionSigLIP when a CUDA GPU is available and it is downloaded, otherwise CLIP ViT-B/32 on the CPU.
+- **Setup:** `setup.ps1` downloads the matching model.
+- **Neckline:** the API returns it only above 0.6 confidence; otherwise it is listed in `suppressed_attributes`.
+- **Verified through the API:** with the GPU, the default is Marqo on cuda/fp16. With CUDA hidden, it is CLIP on cpu/fp32. Neckline was hidden at 0.50, 0.55 and 0.35 and shown at 0.63.
 
 ## Evaluated, not adopted
 

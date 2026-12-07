@@ -12,7 +12,8 @@ from pathlib import Path
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[3]  # services/woobi-ai
 
-DEFAULT_CLIP_MODEL = "openai/clip-vit-base-patch32"
+DEFAULT_CLIP_MODEL = "openai/clip-vit-base-patch32"   # CPU-only fallback (transformers CLIP)
+DEFAULT_GPU_CLIP_MODEL = "Marqo/marqo-fashionSigLIP"   # default when CUDA is available and it is downloaded
 # refs/pr/66 of openai/clip-vit-base-patch32: HF's safetensors conversion; all other files identical to main
 # (verified 2026-12-07 by comparing blob ids of both revisions).
 DEFAULT_CLIP_SAFETENSORS_REVISION = "c237dc49a33fc61debc9276459120b7eac67e7ef"
@@ -65,9 +66,20 @@ class Settings:
     min_free_ram_mb: int = field(default_factory=lambda: int(os.environ.get("WOOBI_AI_MIN_FREE_RAM_MB", "1024")))
     # Refuse downloads that would leave less than this much disk free (GB).
     min_free_disk_gb: float = field(default_factory=lambda: float(os.environ.get("WOOBI_AI_MIN_FREE_DISK_GB", "20")))
-    clip_model_id: str = field(default_factory=lambda: os.environ.get("WOOBI_AI_CLIP_MODEL", DEFAULT_CLIP_MODEL))
+    # Zero-shot model. "auto" (default) = Marqo-FashionSigLIP when CUDA is available and its files are
+    # downloaded, else CLIP ViT-B/32. Resolved in clip_backend.resolve_clip_model() (config never imports torch).
+    clip_model_id: str = field(default_factory=lambda: os.environ.get("WOOBI_AI_CLIP_MODEL", "auto"))
     # Hugging Face revision to load. Empty = the repo's default branch.
     clip_revision: str = field(default_factory=lambda: os.environ.get("WOOBI_AI_CLIP_REVISION", ""))
+    # Neckline is unreliable with both zero-shot models: the API shows it only above this confidence.
+    neckline_min_confidence: float = field(default_factory=lambda: float(os.environ.get("WOOBI_AI_NECKLINE_MIN_CONFIDENCE", "0.6")))
+
+    @property
+    def clip_hf_model_id(self) -> str:
+        """The transformers CLIP model id: the configured one unless it is 'auto' or an open_clip model."""
+        if self.clip_model_id == "auto" or self.clip_model_id in OPENCLIP_MODELS:
+            return DEFAULT_CLIP_MODEL
+        return self.clip_model_id
 
     @property
     def clip_load_kwargs(self) -> dict:
@@ -77,7 +89,7 @@ class Settings:
         weights live in HF's auto-conversion commit, so the default model is pinned to that commit and
         loaded with use_safetensors=True: one ~577 MB download instead of .bin + .safetensors (~1.16 GB).
         """
-        revision = self.clip_revision or (DEFAULT_CLIP_SAFETENSORS_REVISION if self.clip_model_id == DEFAULT_CLIP_MODEL else None)
+        revision = self.clip_revision or (DEFAULT_CLIP_SAFETENSORS_REVISION if self.clip_hf_model_id == DEFAULT_CLIP_MODEL else None)
         kw: dict = {"cache_dir": str(self.models_dir / "hf"), "use_safetensors": True}
         if revision:
             kw["revision"] = revision

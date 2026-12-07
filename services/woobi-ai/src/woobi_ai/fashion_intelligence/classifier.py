@@ -22,6 +22,7 @@ from typing import Any
 
 import numpy as np
 
+from ..shared.config import settings
 from ..shared.errors import InvalidImageError
 from ..shared.image_io import ImageInput, load_rgb
 from ..shared.models import ensure_model, model_cache
@@ -136,4 +137,22 @@ def classify(
             for k, v in result["attributes"].items():
                 attrs.setdefault(k, v)
         result["attributes"] = attrs
+    return apply_attribute_policy(result)
+
+
+def apply_attribute_policy(result: dict[str, Any]) -> dict[str, Any]:
+    """Hide attributes that are too unreliable to show users.
+
+    Neckline was 0/3 correct with CLIP ViT-B/32 and 0/2 with Marqo-FashionSigLIP on the laptop eval
+    (MODEL_CATALOG.md), so it is returned only when its confidence is above
+    WOOBI_AI_NECKLINE_MIN_CONFIDENCE (default 0.6). Hidden values are listed in ``suppressed_attributes``.
+    """
+    threshold = settings.neckline_min_confidence
+    attrs = result.get("attributes") or {}
+    neck = attrs.get("neckline")
+    if isinstance(neck, dict) and "confidence" in neck and not neck["confidence"] > threshold:
+        attrs.pop("neckline")
+        result.setdefault("suppressed_attributes", {})["neckline"] = {
+            "reason": "low_confidence", "confidence": neck["confidence"], "min_confidence": threshold}
+        (result.get("attribute_candidates") or {}).pop("neckline", None)
     return result

@@ -62,15 +62,63 @@ def test_openclip_missing_files_is_clean_error(monkeypatch, tmp_path):
         openclip_backend.OpenClipFashionClassifier(model_id="Marqo/marqo-fashionSigLIP", device="cpu")
 
 
-def test_get_clip_classifier_selects_openclip(monkeypatch):
+@pytest.mark.parametrize("configured, cuda, files, expected", [
+    ("auto", True, True, "Marqo/marqo-fashionSigLIP"),           # GPU + downloaded -> Marqo
+    ("auto", True, False, "openai/clip-vit-base-patch32"),       # GPU but Marqo missing -> CLIP
+    ("auto", False, True, "openai/clip-vit-base-patch32"),       # CPU-only -> CLIP
+    ("openai/clip-vit-base-patch32", True, True, "openai/clip-vit-base-patch32"),  # explicit wins
+    ("Marqo/marqo-fashionSigLIP", False, True, "Marqo/marqo-fashionSigLIP"),
+])
+def test_resolve_clip_model(monkeypatch, configured, cuda, files, expected):
     from woobi_ai.fashion_intelligence import clip_backend
+    monkeypatch.setattr(clip_backend.settings, "clip_model_id", configured)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda)
+    monkeypatch.setattr(clip_backend, "openclip_files_present", lambda model_id: files)
+    assert clip_backend.resolve_clip_model() == expected
+
+
+def test_clip_hf_model_id_never_returns_auto_or_openclip(monkeypatch):
+    from woobi_ai.shared.config import settings
+    for configured in ("auto", "Marqo/marqo-fashionSigLIP"):
+        monkeypatch.setattr(settings, "clip_model_id", configured)
+        assert settings.clip_hf_model_id == "openai/clip-vit-base-patch32"
+        assert settings.clip_load_kwargs["revision"] == "c237dc49a33fc61debc9276459120b7eac67e7ef"
+
+
+def test_get_clip_classifier_builds_openclip_for_marqo(monkeypatch):
+    from woobi_ai.fashion_intelligence import clip_backend, openclip_backend
     from woobi_ai.shared.models import model_cache
-    model_cache.unload()
-    built = {}
-    monkeypatch.setattr(clip_backend.settings, "clip_model_id", "Marqo/marqo-fashionSigLIP")
-    monkeypatch.setattr(model_cache, "get", lambda key, factory: built.setdefault(key, factory))
-    from woobi_ai.fashion_intelligence.openclip_backend import OpenClipFashionClassifier
-    assert clip_backend.get_clip_classifier() is OpenClipFashionClassifier
+    monkeypatch.setattr(clip_backend, "resolve_clip_model", lambda: "Marqo/marqo-fashionSigLIP")
+    monkeypatch.setattr(model_cache, "get", lambda key, factory: factory())
+    monkeypatch.setattr(openclip_backend.OpenClipFashionClassifier, "__init__",
+                        lambda self, model_id=None, device=None: setattr(self, "model_id", model_id))
+    clf = clip_backend.get_clip_classifier()
+    assert isinstance(clf, openclip_backend.OpenClipFashionClassifier) and clf.model_id == "Marqo/marqo-fashionSigLIP"
+
+
+def _result(neck_conf):
+    return {"attributes": {"neckline": {"label": "v-neck", "confidence": neck_conf}, "sleeve_length": {"label": "short sleeve", "confidence": 0.9}},
+            "attribute_candidates": {"neckline": [{"label": "v-neck", "confidence": neck_conf}], "sleeve_length": []}}
+
+
+def test_neckline_hidden_at_or_below_threshold():
+    from woobi_ai.fashion_intelligence.classifier import apply_attribute_policy
+    for conf in (0.35, 0.6):
+        out = apply_attribute_policy(_result(conf))
+        assert "neckline" not in out["attributes"] and "neckline" not in out["attribute_candidates"]
+        assert out["suppressed_attributes"]["neckline"] == {"reason": "low_confidence", "confidence": conf, "min_confidence": 0.6}
+        assert "sleeve_length" in out["attributes"]
+
+
+def test_neckline_shown_above_threshold():
+    from woobi_ai.fashion_intelligence.classifier import apply_attribute_policy
+    out = apply_attribute_policy(_result(0.61))
+    assert out["attributes"]["neckline"]["label"] == "v-neck" and "suppressed_attributes" not in out
+
+
+def test_policy_ignores_results_without_neckline():
+    from woobi_ai.fashion_intelligence.classifier import apply_attribute_policy
+    assert apply_attribute_policy({"attributes": {"colours": []}}) == {"attributes": {"colours": []}}
 
 
 def _fashion_siglip_present() -> bool:

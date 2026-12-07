@@ -89,12 +89,12 @@ class ClipFashionClassifier:
                 from transformers import CLIPModel, CLIPProcessor
 
                 kw = settings.clip_load_kwargs
-                processor = CLIPProcessor.from_pretrained(settings.clip_model_id, cache_dir=kw["cache_dir"],
+                processor = CLIPProcessor.from_pretrained(settings.clip_hf_model_id, cache_dir=kw["cache_dir"],
                                                           revision=kw.get("revision"))
-                model = CLIPModel.from_pretrained(settings.clip_model_id, **kw)
+                model = CLIPModel.from_pretrained(settings.clip_hf_model_id, **kw)
             except Exception as exc:
                 raise ModelUnavailableError(
-                    f"Could not load CLIP '{settings.clip_model_id}': {exc}. "
+                    f"Could not load CLIP '{settings.clip_hf_model_id}': {exc}. "
                     "Run scripts/download_models.py --clip (needs huggingface.co access).",
                 ) from exc
         self.processor = processor
@@ -171,7 +171,7 @@ class ClipFashionClassifier:
         attrs = {g: {"label": r[0]["label"], "confidence": r[0]["confidence"], "method": "clip_zero_shot"}
                  for g, r in results.items() if g != "category"}
         return {
-            "backend": f"clip_zero_shot:{settings.clip_model_id}",
+            "backend": f"clip_zero_shot:{settings.clip_hf_model_id}",
             "predictions": [{"category": r["label"], "confidence": r["confidence"]} for r in results["category"]],
             "attributes": attrs,
             "attribute_candidates": {g: r for g, r in results.items() if g != "category"},
@@ -182,12 +182,38 @@ class ClipFashionClassifier:
         self._text_cache.clear()
 
 
-def get_clip_classifier() -> ClipFashionClassifier:
-    """The zero-shot classifier for WOOBI_AI_CLIP_MODEL: open_clip models (e.g. Marqo-FashionSigLIP) or HF CLIP."""
+def openclip_files_present(model_id: str) -> bool:
     from ..shared.config import OPENCLIP_MODELS
 
-    if settings.clip_model_id in OPENCLIP_MODELS:
+    spec = OPENCLIP_MODELS[model_id]
+    folder = settings.models_dir / spec["dir"]
+    return all((folder / f).is_file() for _, _, f, _ in spec["files"])
+
+
+def resolve_clip_model() -> str:
+    """The zero-shot model to use.
+
+    An explicit WOOBI_AI_CLIP_MODEL wins. With "auto" (default): Marqo-FashionSigLIP when a CUDA GPU is
+    available and its files are downloaded, otherwise CLIP ViT-B/32 (2.6x faster than Marqo on CPU).
+    """
+    from ..shared.config import DEFAULT_CLIP_MODEL, DEFAULT_GPU_CLIP_MODEL
+
+    if settings.clip_model_id != "auto":
+        return settings.clip_model_id
+    import torch
+
+    if torch.cuda.is_available() and openclip_files_present(DEFAULT_GPU_CLIP_MODEL):
+        return DEFAULT_GPU_CLIP_MODEL
+    return DEFAULT_CLIP_MODEL
+
+
+def get_clip_classifier() -> ClipFashionClassifier:
+    """The cached zero-shot classifier for resolve_clip_model(): open_clip (Marqo) or transformers CLIP."""
+    from ..shared.config import OPENCLIP_MODELS
+
+    model_id = resolve_clip_model()
+    if model_id in OPENCLIP_MODELS:
         from .openclip_backend import OpenClipFashionClassifier
 
-        return model_cache.get("clip", OpenClipFashionClassifier)
+        return model_cache.get("clip", lambda: OpenClipFashionClassifier(model_id=model_id))
     return model_cache.get("clip", ClipFashionClassifier)

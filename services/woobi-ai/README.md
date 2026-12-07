@@ -66,15 +66,17 @@ powershell -ExecutionPolicy Bypass -File services\woobi-ai\scripts\windows\run_a
 
 Prerequisite: Python 3.11 from python.org, with the *py launcher* option ticked. `setup.ps1` stops with a message if Python is missing, and never installs system software itself. `-ExecutionPolicy Bypass` affects that one process only.
 
-Optional CLIP attributes (~600 MB download, needs huggingface.co):
+Zero-shot attributes (`/api/ai/fashion/classify?backend=clip`): `setup.ps1` downloads **Marqo-FashionSigLIP** (815 MB) when CUDA works, or **CLIP ViT-B/32** (577 MB) on CPU-only machines. That matches the API's `auto` choice. Skip the download with `-SkipZeroShot`, or download by hand:
 
 ```powershell
-C:\Woobi-AI\.venv\Scripts\python.exe services\woobi-ai\scripts\download_models.py --clip
+C:\Woobi-AI\.venv\Scripts\python.exe services\woobi-ai\scripts\download_models.py --fashion-siglip   # or --clip
 ```
 
 ```powershell
-C:\Woobi-AI\.venv\Scripts\python.exe services\woobi-ai\scripts\benchmark.py --clip
+C:\Woobi-AI\.venv\Scripts\python.exe services\woobi-ai\scripts\clip_eval.py   # evaluates the model the API would use
 ```
+
+**Neckline** is unreliable with both models, so the API returns it only when its confidence is above 0.6. Below that it appears under `suppressed_attributes` instead.
 
 ## Linux / macOS
 
@@ -118,7 +120,9 @@ analyze_outfit("person.jpg")                  # sleeve length, leg coverage, gar
 | `WOOBI_AI_MIN_FREE_RAM_MB` | `1024` | Refuse model loads below this |
 | `WOOBI_AI_MIN_FREE_DISK_GB` | `20` | Refuse downloads that would go below this |
 | `WOOBI_AI_UNLOAD_AFTER_INFERENCE` | `0` | Free PyTorch models after each call |
-| `WOOBI_AI_CLIP_MODEL` | `openai/clip-vit-base-patch32` | Zero-shot model id |
+| `WOOBI_AI_CLIP_MODEL` | `auto` | Zero-shot model. `auto` = `Marqo/marqo-fashionSigLIP` when CUDA is available and it is downloaded, else `openai/clip-vit-base-patch32`. Set an id to force one |
+| `WOOBI_AI_CLIP_REVISION` | (pinned) | Hugging Face revision for the CLIP model. Defaults to the safetensors revision of CLIP ViT-B/32 |
+| `WOOBI_AI_NECKLINE_MIN_CONFIDENCE` | `0.6` | The API hides neckline at or below this confidence |
 
 ## Rules this service follows
 

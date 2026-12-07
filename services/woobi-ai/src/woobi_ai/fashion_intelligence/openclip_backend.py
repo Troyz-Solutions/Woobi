@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from ..shared.config import OPENCLIP_MODELS, settings
+from ..shared.config import DEFAULT_GPU_CLIP_MODEL, OPENCLIP_MODELS, settings
 from ..shared.errors import ModelUnavailableError
 from ..shared.hardware import check_ram, select_device
 from .clip_backend import ClipFashionClassifier
@@ -26,7 +26,8 @@ class OpenClipFashionClassifier(ClipFashionClassifier):
         import torch
 
         self.torch = torch
-        self.model_id = model_id or settings.clip_model_id
+        self.model_id = model_id or (settings.clip_model_id if settings.clip_model_id in OPENCLIP_MODELS
+                                     else DEFAULT_GPU_CLIP_MODEL)
         if self.model_id not in OPENCLIP_MODELS:
             raise ModelUnavailableError(f"'{self.model_id}' is not a registered open_clip model: {sorted(OPENCLIP_MODELS)}")
         spec = OPENCLIP_MODELS[self.model_id]

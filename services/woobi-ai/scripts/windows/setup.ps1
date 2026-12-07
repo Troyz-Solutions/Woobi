@@ -2,7 +2,7 @@
   Woobi AI - Phase 2/3 environment setup for Windows 11 + NVIDIA laptop GPU.
 
       powershell -ExecutionPolicy Bypass -File services\woobi-ai\scripts\windows\setup.ps1
-      # options: -CpuOnly  -SkipTorch  -SkipTests  -WoobiHome D:\Woobi-AI
+      # options: -CpuOnly  -SkipTorch  -SkipTests  -SkipZeroShot  -WoobiHome D:\Woobi-AI
       #          -Python <path\to\python.exe>   (a 3.11 interpreter, e.g. uv-managed, when there is no 'py' launcher)
 
   What it does (all reversible: delete C:\Woobi-AI to undo):
@@ -11,7 +11,9 @@
     3. Installs pinned baseline requirements into the venv (CPU, ~400 MB).
     4. Picks the newest PyTorch CUDA wheel the installed NVIDIA driver supports (no CUDA Toolkit needed);
        falls back to the CPU wheel if none installs or CUDA does not initialise.
-    5. Downloads the 3 baseline models (~39 MB, SHA-256 checked) and example images.
+    5. Downloads the 3 baseline models (~39 MB, SHA-256 checked) and example images, plus the zero-shot
+       attribute model: Marqo-FashionSigLIP (815 MB) when CUDA works, else CLIP ViT-B/32 (577 MB).
+       -SkipZeroShot skips that download.
     6. Runs health check, test suite and benchmark; logs to C:\Woobi-AI\logs.
   It changes no global settings, environment variables, drivers or execution policy.
 #>
@@ -20,6 +22,7 @@ param(
     [switch]$CpuOnly,
     [switch]$SkipTorch,
     [switch]$SkipTests,
+    [switch]$SkipZeroShot,
     [string]$Python = "",
     [int]$MinFreeGB = 25
 )
@@ -92,7 +95,12 @@ try {
     }
 
     Step "Models and examples"
-    & $venvPy (Join-Path $ServiceDir "scripts\download_models.py")
+    # Zero-shot attribute model, matching the API's "auto" choice (clip_backend.resolve_clip_model):
+    #   CUDA works -> Marqo-FashionSigLIP (815 MB);  CPU-only torch -> CLIP ViT-B/32 (577 MB).
+    $zeroShot = @()
+    if (-not $SkipTorch -and -not $SkipZeroShot) { $zeroShot = @($(if ($torchOk) { "--fashion-siglip" } else { "--clip" })) }
+    & $venvPy (Join-Path $ServiceDir "scripts\download_models.py") @zeroShot
+    if ($LASTEXITCODE -ne 0) { Write-Host "Some model downloads failed (see above); the API falls back where it can." -ForegroundColor Yellow }
     & $venvPy (Join-Path $ServiceDir "scripts\make_examples.py")
 
     Step "Hardware audit + health check"

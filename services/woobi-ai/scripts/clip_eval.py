@@ -74,9 +74,12 @@ def run(model_id: str, device: str, images: list[Path], runs: int) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=settings.clip_model_id)
+    ap.add_argument("--model", default=None, help="default: what the API would use (resolve_clip_model)")
     ap.add_argument("--runs", type=int, default=10)
     args = ap.parse_args()
+    if args.model is None:
+        from woobi_ai.fashion_intelligence.clip_backend import resolve_clip_model
+        args.model = resolve_clip_model()
     images = sorted(p for p in settings.examples_dir.iterdir() if p.suffix.lower() in (".jpg", ".png"))
     devices = (["cuda"] if torch.cuda.is_available() else []) + ["cpu"]
     out = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "model": args.model}

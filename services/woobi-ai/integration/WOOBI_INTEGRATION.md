@@ -37,7 +37,7 @@ No React, Vite or TypeScript was found. Nothing in the existing app was modified
 |---|---|---|---|
 | GET | `/api/ai/health` | Models present / loaded | ✅ |
 | GET | `/api/ai/system` | RAM, dedicated VRAM, driver, torch, temperatures | ✅ |
-| POST | `/api/ai/fashion/classify?backend=mediapipe\|clip&attributes=true` | Category, confidence, colours, pattern (+ sleeve/neckline with CLIP) | ✅ mediapipe; ⚠️ clip needs weights |
+| POST | `/api/ai/fashion/classify?backend=mediapipe\|clip&attributes=true` | Category, confidence, colours, pattern (+ sleeve, style, and neckline only when confidence > 0.6, with `backend=clip`: Marqo-FashionSigLIP on GPU, CLIP ViT-B/32 on CPU) | ✅ mediapipe; ✅ clip (needs the model `setup.ps1` downloads) |
 | POST | `/api/ai/fashion/segment?mode=auto\|person\|product&split_by_pose=` | Mask PNG, RGBA cutout, bbox, contour polygon, upper/lower regions | ✅ |
 | POST | `/api/ai/fashion/analyze-outfit` | Sleeve length, leg coverage, per-garment colours (person photo) | ✅ |
 | POST | `/api/ai/pose/estimate?mannequin=true` | 33 landmarks, normalised pose, measurements, Woobi mannequin bone vectors | ✅ |

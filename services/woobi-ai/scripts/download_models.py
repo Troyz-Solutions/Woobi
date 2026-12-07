@@ -62,12 +62,12 @@ def main() -> int:
             from transformers import CLIPModel, CLIPProcessor
 
             kw = settings.clip_load_kwargs
-            CLIPProcessor.from_pretrained(settings.clip_model_id, cache_dir=kw["cache_dir"], revision=kw.get("revision"))
-            CLIPModel.from_pretrained(settings.clip_model_id, **kw)
-            print(f"  [ok] {settings.clip_model_id} @ {kw.get('revision', 'main')} (safetensors) -> {kw['cache_dir']}")
+            CLIPProcessor.from_pretrained(settings.clip_hf_model_id, cache_dir=kw["cache_dir"], revision=kw.get("revision"))
+            CLIPModel.from_pretrained(settings.clip_hf_model_id, **kw)
+            print(f"  [ok] {settings.clip_hf_model_id} @ {kw.get('revision', 'main')} (safetensors) -> {kw['cache_dir']}")
         except Exception as exc:
             ok = False
-            print(f"  [FAIL] CLIP {settings.clip_model_id}: {exc}")
+            print(f"  [FAIL] CLIP {settings.clip_hf_model_id}: {exc}")
     if args.fashion_siglip:
         ok = download_openclip("Marqo/marqo-fashionSigLIP", free) and ok
     return 0 if ok else 1

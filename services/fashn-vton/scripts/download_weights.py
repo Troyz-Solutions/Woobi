@@ -51,8 +51,13 @@ def download_dwpose_models(weights_dir: str) -> str:
 
 def download_human_parser() -> None:
     """Initialize FashnHumanParser to trigger weight download."""
-    print("Downloading FashnHumanParser weights...")
-    from fashn_human_parser import FashnHumanParser
+    try:
+        from fashn_human_parser import FashnHumanParser
+    except ImportError:
+        # Woobi: optional, non-commercial (NVIDIA SegFormer licence). Production uses the Woobi AI parser.
+        print("Skipping FashnHumanParser (not installed; research-only extra: pip install '.[research]').")
+        return
+    print("Downloading FashnHumanParser weights (non-commercial licence, research/evaluation only)...")
 
     # This will auto-download weights to HuggingFace cache if not present
     _ = FashnHumanParser(device="cpu")

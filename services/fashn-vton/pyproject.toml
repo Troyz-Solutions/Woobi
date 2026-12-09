@@ -37,10 +37,14 @@ dependencies = [
     "einops>=0.6.0",
     "onnxruntime-gpu>=1.14.0",
     "matplotlib>=3.5.0",
-    "fashn-human-parser>=0.1.1",
 ]
 
 [project.optional-dependencies]
+# Woobi: FASHN's own human parser is NVIDIA SegFormer-licensed (non-commercial, research/evaluation
+# only). It is no longer a default dependency; production injects a parser (fashn_vton.remote_parser).
+research = [
+    "fashn-human-parser>=0.1.1",
+]
 dev = [
     "pytest>=7.0.0",
     "black>=23.0.0",

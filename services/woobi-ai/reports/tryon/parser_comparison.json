@@ -1,0 +1,62 @@
+{
+  "labels": [
+    "background",
+    "face",
+    "hair",
+    "top",
+    "dress",
+    "skirt",
+    "pants",
+    "belt",
+    "bag",
+    "hat",
+    "scarf",
+    "glasses",
+    "arms",
+    "hands",
+    "legs",
+    "feet",
+    "torso",
+    "jewelry"
+  ],
+  "garment_iou_region_used_by_fashn": 0.858,
+  "garment_iou_identity": 0.948,
+  "garment_pixel_agreement": 0.939,
+  "garment_per_label_iou": {
+    "background": 0.978,
+    "face": 0.969,
+    "hair": 0.876,
+    "top": 0.858,
+    "pants": 0.453,
+    "belt": 0.0,
+    "arms": 0.907,
+    "hands": 0.65,
+    "torso": 0.737
+  },
+  "person_iou_region_used_by_fashn": 0.886,
+  "person_iou_identity": 0.69,
+  "person_pixel_agreement": 0.903,
+  "person_per_label_iou": {
+    "background": 0.933,
+    "face": 0.905,
+    "hair": 0.491,
+    "top": 0.884,
+    "pants": 0.894,
+    "belt": 0.0,
+    "hat": 0.0,
+    "arms": 0.84,
+    "hands": 0.493,
+    "legs": 0.0,
+    "feet": 0.012,
+    "torso": 0.508,
+    "jewelry": 0.0
+  },
+  "output_diff_segmentation-free": {
+    "mean_abs_diff_0_255": 2.2,
+    "psnr_db": 27.73
+  },
+  "output_diff_masked": {
+    "mean_abs_diff_0_255": 4.35,
+    "psnr_db": 22.78
+  }
+}

@@ -55,6 +55,8 @@ const MIME_TYPES = {
   '.gltf': 'model/gltf+json',
   '.glb': 'model/gltf-binary',
   '.bin': 'application/octet-stream',
+  '.wasm': 'application/wasm',
+  '.tflite': 'application/octet-stream',
   '.mp4': 'video/mp4',
   '.apk': 'application/vnd.android.package-archive'
 };

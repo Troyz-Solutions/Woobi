@@ -1,0 +1,31 @@
+{
+  "model": "fashn-ai/fashn-vton-1.5",
+  "input_shape": [
+    504,
+    336
+  ],
+  "steps": 30,
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "torch": "2.14.1+cu126",
+  "vram_total_mb": 4096,
+  "offload": "TryOnModel bf16 on GPU; DWPose + human parser on CPU",
+  "parser": "fashn",
+  "parse_dir": null,
+  "segmentation_free": true,
+  "load_s": 6.3,
+  "vram_after_load_mb": 1864,
+  "tryon_s": 37.4,
+  "sampling_s_gpu": 32.4,
+  "preprocess_s_cpu": 5.0,
+  "status": "ok",
+  "torch_peak_vram_allocated_mb": 2182,
+  "torch_peak_vram_reserved_mb": 2526,
+  "nvidia_smi_peak_used_mb": 2621,
+  "nvidia_smi_baseline_mb": 0,
+  "peak_ram_working_set_mb": 2679.2,
+  "output": "services/woobi-ai/reports/tryon/fashn_vton_504x336.png",
+  "output_size": [
+    336,
+    504
+  ]
+}

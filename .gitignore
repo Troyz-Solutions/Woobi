@@ -76,3 +76,6 @@ __pycache__/
 mapping.txt
 
 .chrome-temp-profile/
+
+# Android release signing (never commit)
+key.properties

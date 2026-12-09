@@ -1,0 +1,16 @@
+# Woobi AI — baseline (CPU) requirements. Tested on Python 3.11.
+# These exact versions passed the test suite on 2026-12-06 (Linux x86_64, CPU).
+# PyTorch is installed separately by scripts/windows/setup.ps1 so the CUDA build
+# matches the NVIDIA driver; see requirements-gpu.txt.
+mediapipe==1.3.0               # pose, person segmentation, image classifier (Apache-2.0 models)
+opencv-contrib-python==5.1.0.95  # pulled in by mediapipe; do NOT also install opencv-python(-headless)
+numpy==2.4.6
+pillow==13.0.0
+psutil==7.2.2
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+matplotlib==3.11.2
+# tests
+pytest==9.2.0
+httpx==0.29.0

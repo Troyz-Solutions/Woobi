@@ -9,9 +9,11 @@ tqdm>=4.65.0
 einops>=0.6.0
 onnxruntime-gpu>=1.14.0
 matplotlib>=3.5.0
-fashn-human-parser>=0.1.1
 
 [dev]
 pytest>=7.0.0
 black>=23.0.0
 ruff>=0.0.270
+
+[research]
+fashn-human-parser>=0.1.1

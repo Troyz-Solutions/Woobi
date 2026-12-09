@@ -1,0 +1,94 @@
+[
+  {
+    "name": "caveat-normal-latin-ext.woff2",
+    "bytes": 29528,
+    "sha256": "93b3fdd6ded70837e67eb686a5ed3a896b03d0cd5f7e4be62f07a4efeaebfcfd",
+    "source": "https://fonts.gstatic.com/s/caveat/v23/Wnz6HAc5bAfYB2Q7aDYYiAzcPDKo.woff2"
+  },
+  {
+    "name": "caveat-normal-latin.woff2",
+    "bytes": 74572,
+    "sha256": "7a0049db01fdd8fc7af7ef36675862a72a5c76d0cb45ae63c9f5b6f1b769dac7",
+    "source": "https://fonts.gstatic.com/s/caveat/v23/Wnz6HAc5bAfYB2Q7ZjYYiAzcPA.woff2"
+  },
+  {
+    "name": "dm-serif-display-italic-latin-ext.woff2",
+    "bytes": 7244,
+    "sha256": "432390010167ff2a4377385f17789727e52fbfcfd8d4b810bbfaf5f60e032e7f",
+    "source": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFhOHM81r4j6k0gjAW3mujVU2B2G_VB3vD2xWr53BJl.woff2"
+  },
+  {
+    "name": "dm-serif-display-italic-latin.woff2",
+    "bytes": 17660,
+    "sha256": "94b0e8fc568c1361f31de02a91297adf78a5a926f4a86932f22643e504cd012f",
+    "source": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFhOHM81r4j6k0gjAW3mujVU2B2G_VB0PD2xWr53A.woff2"
+  },
+  {
+    "name": "dm-serif-display-normal-latin-ext.woff2",
+    "bytes": 6800,
+    "sha256": "dfea1d6549e78df6e55d942c1d1eba5e2f809496205bc0b3a9d684f268b60011",
+    "source": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFnOHM81r4j6k0gjAW3mujVU2B2G_5x0vrx52jJ3Q.woff2"
+  },
+  {
+    "name": "dm-serif-display-normal-latin.woff2",
+    "bytes": 17844,
+    "sha256": "f273cf2c9ce9bc7d6b0f4fcb8aee72f8cf5a249991308b6a144217e0760c5d3f",
+    "source": "https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFnOHM81r4j6k0gjAW3mujVU2B2G_Bx0vrx52g.woff2"
+  },
+  {
+    "name": "playfair-display-italic-latin-ext.woff2",
+    "bytes": 14048,
+    "sha256": "a16f5da776620e8e831d5f68d4ea75ae788e187822555431e98ce3da1398d627",
+    "source": "https://fonts.gstatic.com/s/playfairdisplay/v40/nuFRD-vYSZviVYUb_rj3ij__anPXDTnCjmHKM4nYO7KN_pqTXt_A-X-oE0qsEw.woff2"
+  },
+  {
+    "name": "playfair-display-italic-latin.woff2",
+    "bytes": 23136,
+    "sha256": "f57816ef89439bf32a5862fc6ab1b45cfb67b4b7823dcf251d77e917ce15b40b",
+    "source": "https://fonts.gstatic.com/s/playfairdisplay/v40/nuFRD-vYSZviVYUb_rj3ij__anPXDTnCjmHKM4nYO7KN_pqTXtHA-X-oE0o.woff2"
+  },
+  {
+    "name": "playfair-display-normal-latin-ext.woff2",
+    "bytes": 20980,
+    "sha256": "5628567856d60d714e7a35bcac9e3de08b336d63b12138f61b970990a1ee9547",
+    "source": "https://fonts.gstatic.com/s/playfairdisplay/v40/nuFiD-vYSZviVYUb_rj3ij__anPXDTLYgEM86xRbPQ.woff2"
+  },
+  {
+    "name": "playfair-display-normal-latin.woff2",
+    "bytes": 38460,
+    "sha256": "5d91eb5d522a03081946c44c8ca17c902230dfed5f0f9b5014262135d47b15b2",
+    "source": "https://fonts.gstatic.com/s/playfairdisplay/v40/nuFiD-vYSZviVYUb_rj3ij__anPXDTzYgEM86xQ.woff2"
+  },
+  {
+    "name": "plus-jakarta-sans-normal-latin-ext.woff2",
+    "bytes": 21688,
+    "sha256": "0303e02b53b0298fb26a0193941a2e8754f0f9a9fce50d90b178d8da3424873f",
+    "source": "https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko40yygg_vbd-E.woff2"
+  },
+  {
+    "name": "plus-jakarta-sans-normal-latin.woff2",
+    "bytes": 27272,
+    "sha256": "cd8db90cd950e26bc8761f65d323588bd5cd112d326d6d322bc7c8ea86771215",
+    "source": "https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yygg_vb.woff2"
+  },
+  {
+    "name": "OFL-dm-serif-display.txt",
+    "bytes": 4605,
+    "firstLine": "Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Google LLC."
+  },
+  {
+    "name": "OFL-plus-jakarta-sans.txt",
+    "bytes": 4402,
+    "firstLine": "Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)"
+  },
+  {
+    "name": "OFL-playfair-display.txt",
+    "bytes": 4449,
+    "firstLine": "Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name \"Playfair Display\""
+  },
+  {
+    "name": "OFL-caveat.txt",
+    "bytes": 4385,
+    "firstLine": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)"
+  }
+]

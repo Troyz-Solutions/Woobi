@@ -1,8 +1,20 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+// Release signing values live in android-app/key.properties (gitignored, never committed):
+//   storeFile=upload-keystore.jks / storePassword=... / keyAlias=upload / keyPassword=...
+// Without that file, release builds are left unsigned; debug builds are unaffected.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+val hasReleaseKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !keyProperties.getProperty(it).isNullOrBlank() }
 
 android {
     namespace = "com.example.aurawardrobe"
@@ -11,26 +23,28 @@ android {
         applicationId = "com.woobi.fashion"
         minSdk = 24
         targetSdk = 36
-        versionCode = 47
-        versionName = "2.0.27"
+        versionCode = 48
+        versionName = "2.0.28"
         ndk {
             debugSymbolLevel = "FULL"
         }
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = rootProject.file("upload-keystore.jks")
-            storePassword = "woobi2026"
-            keyAlias = "woobi-upload"
-            keyPassword = "woobi2026"
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             ndk {
                 debugSymbolLevel = "FULL"
